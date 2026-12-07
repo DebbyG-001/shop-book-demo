@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop Book (demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain, sturdy, a shop ledger the girls can't get wrong
+   IDEA: the counter ledger book of a building-materials shop
+   PICTURE: the entry slip itself, big, at the top; stock shown as full bags + opened bag
+   COLOUR and TYPE: concrete white, ink, brick red lead, safety yellow for "running low"; Archivo + Inter
+   LAYOUT: header strip with today's figures, tabs, one calm column of work */
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#151614);--card:light-dark(#fff,#1f211e);--ink:light-dark(#1c1f1d,#ecebe6);--mut:light-dark(#646862,#a2a59e);--line:light-dark(#dedad2,#353832);--red:light-dark(#b13f27,#e0694e);--redbg:light-dark(#b13f27,#8f3420);--yel:#f2c230;--grn:light-dark(#2e7a46,#5cbf7c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+.top{background:var(--redbg);color:#fff;padding:20px max(4vw,16px) 0}
+.top .row{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between;max-width:1100px;margin:auto}
+.top h1{font-size:clamp(30px,5vw,44px);font-weight:800}
+.sync{font-size:13px;opacity:.9}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;max-width:1100px;margin:16px auto 0}
+.fig{background:rgba(255,255,255,.12);border-radius:10px;padding:10px 14px}
+.fig b{display:block;font:800 clamp(20px,3.4vw,28px) Archivo,sans-serif;white-space:nowrap}
+.fig span{font-size:13px;opacity:.9}
+nav{display:flex;gap:4px;max-width:1100px;margin:16px auto 0;overflow-x:auto}
+nav a{flex:none;color:#fff;text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:600}
+nav a.on{background:var(--bg);color:var(--ink)}
+main{max-width:1100px;margin:auto;padding:20px max(4vw,16px) 60px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,26px);margin-bottom:18px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.seg button{flex:1 1 auto}
+button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.on,button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button.sm{min-height:36px;padding:4px 10px;font-size:13px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:1px}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+input,select,textarea{width:100%;font:16px Inter,sans-serif;min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:90px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 16px}
+.hint{font-size:14px;color:var(--mut);margin:6px 0 0}
+.big{font:800 clamp(26px,5vw,40px) Archivo,sans-serif}
+.toast{background:var(--grn);color:#fff;border-radius:10px;padding:10px 14px;margin-top:12px;display:none}
+.err{background:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+.low{background:var(--yel);color:#1c1f1d;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:600;white-space:nowrap}
+.out{background:var(--red);color:#fff}
+.sub{font-size:13px;color:var(--mut)}
+.bar{height:10px;background:var(--red);border-radius:5px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.tile b{display:block;font:800 24px Archivo,sans-serif;white-space:nowrap}
+.tile.key{background:var(--ink);color:var(--bg)}
+.flex{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{font-size:12px;border:1px solid var(--line);border-radius:20px;padding:1px 8px;white-space:nowrap}
+.scroll{overflow-x:auto}
+@media(max-width:600px){#days td:nth-child(2),#days th:nth-child(2){display:none}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div id="demoBar" style="background:#f2c230;color:#1c1f1d;padding:10px max(4vw,16px);font-size:14px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:center"><span><b>Demo</b> with sample records. Try anything: sell, count, add products. Nothing is real and it only saves on this phone.</span><button id="demoReset" class="sm" style="background:#1c1f1d;color:#fff;border:0">Start the demo again</button></div>
+<header class="top">
+  <div class="row"><h1>Shop Book</h1><span class="sync" id="sync">Loading your records…</span></div>
+  <div class="figs">
+    <div class="fig"><span>Sales today</span><b id="fSales">₦0</b></div>
+    <div class="fig"><span>Real gain today</span><b id="fGain">₦0</b></div>
+    <div class="fig"><span>Running low</span><b id="fLow">0</b></div>
+    <div class="fig"><span>Products</span><b id="fProd">0</b></div>
+  </div>
+  <nav id="nav"><a href="#record" data-t="record">Record</a><a href="#stock" data-t="stock">Stock</a><a href="#report" data-t="report">Gain &amp; loss</a><a href="#history" data-t="history">History</a><a href="#notes" data-t="notes">Notes</a></nav>
+</header>
+<main>
+<section id="record">
+  <div class="card">
+    <div class="seg" id="types">
+      <button data-k="sale" class="on">Sold</button><button data-k="restock">Bought stock</button><button data-k="open">Opened a bag / roll</button><button data-k="count">Counted stock</button><button data-k="expense">Expense</button>
+    </div>
+    <form id="rf" autocomplete="off">
+      <div id="wProd"><label for="rProd">Product</label><input id="rProd" list="plist" placeholder="Start typing… e.g. Nails 3 inch"><datalist id="plist"></datalist><p class="hint" id="rInfo"></p></div>
+      <div class="g2" id="wQty">
+        <div><label for="rQty" id="lQty">How much</label><input id="rQty" inputmode="decimal" placeholder="e.g. 3, 1/2, 2.5"></div>
+        <div><label for="rUnit">Unit</label><select id="rUnit"></select></div>
+      </div>
+      <div id="wCat"><label for="rCat">What was it for</label><select id="rCat"><option>Transport / delivery</option><option>Loading / labour</option><option>Food / feeding</option><option>Rent</option><option>Fuel / electricity / NEPA</option><option>Salary</option><option>Repairs</option><option>Levy / tax</option><option>Other</option></select></div>
+      <div class="g2">
+        <div id="wAmt"><label for="rAmt" id="lAmt">Total money (₦)</label><input id="rAmt" inputmode="decimal"><p class="hint" id="rAmtHint"></p></div>
+        <div><label for="rDate">Date</label><input id="rDate" type="date"></div>
+      </div>
+      <div class="g2">
+        <div><label for="rBy">Entered by</label><input id="rBy" placeholder="Your name"></div>
+        <div><label for="rNote">Note (optional)</label><input id="rNote" placeholder="Customer, supplier, anything"></div>
+      </div>
+      <p class="hint" id="rCheck"></p>
+      <div class="flex" style="margin-top:16px"><button class="pri" type="submit" id="rSave">Save</button></div>
+      <div class="toast" id="toast"></div>
+    </form>
+  </div>
+  <div class="card"><h2 style="font-size:22px">Today's entries</h2><div id="todayList"></div></div>
+</section>
+
+<section id="stock">
+  <div class="card">
+    <div class="flex" style="justify-content:space-between"><h2 style="font-size:26px">What is remaining</h2><button class="pri" id="addP">Add product</button></div>
+    <div class="g2" style="margin-top:8px"><div><label for="sQ">Search</label><input id="sQ" placeholder="cutlass, nails, net…"></div><div><label for="sF">Show</label><select id="sF"><option value="all">All products</option><option value="low">Running low or finished</option></select></div></div>
+    <div id="pEdit"></div>
+    <div class="scroll" style="margin-top:14px"><table class="stack" id="sTab"><thead><tr><th>Product</th><th>Remaining</th><th>Opened bag / roll</th><th class="n">Worth (cost)</th><th></th></tr></thead><tbody></tbody></table></div>
+    <p class="hint" id="sTot"></p>
+  </div>
+</section>
+
+<section id="report">
+  <div class="card">
+    <div class="seg" id="per"><button data-p="today" class="on">Today</button><button data-p="week">Last 7 days</button><button data-p="month">This month</button><button data-p="last">Last month</button><button data-p="all">Since I started</button></div>
+    <div class="tiles" id="tiles"></div>
+    <p class="hint">Real gain = what you sold − what those goods cost you − expenses. Missing goods are what a stock count found less than the book says.</p>
+  </div>
+  <div class="card"><h3 style="font-size:20px;margin-bottom:8px">Day by day</h3><div class="scroll"><table id="days"></table></div></div>
+  <div class="card"><h3 style="font-size:20px;margin-bottom:8px">Best sellers</h3><div id="top"></div></div>
+  <div class="card"><h3 style="font-size:20px;margin-bottom:8px">Missing goods (from stock counts)</h3><div id="miss"></div></div>
+</section>
+
+<section id="history">
+  <div class="card">
+    <h2 style="font-size:26px">Every entry</h2>
+    <div class="g2"><div><label for="hQ">Search product, name or note</label><input id="hQ" placeholder="e.g. when did I buy roofing nails"></div><div><label for="hT">Type</label><select id="hT"><option value="">Everything</option><option value="sale">Sales</option><option value="restock">Bought stock</option><option value="open">Opened bag / roll</option><option value="count">Stock counts</option><option value="expense">Expenses</option></select></div></div>
+    <div class="scroll" style="margin-top:14px"><table class="stack" id="hTab"><thead><tr><th>When</th><th>What</th><th class="n">Qty</th><th class="n">₦</th><th>By</th><th></th></tr></thead><tbody></tbody></table></div>
+    <p class="hint" id="hMore"></p>
+  </div>
+</section>
+
+<section id="notes">
+  <div class="card">
+    <h2 style="font-size:26px">Notes to remember</h2>
+    <label for="nT">Write it, or press the mic and talk</label>
+    <textarea id="nT" placeholder="e.g. Customer Mr. Bayo will come for 2 bags of cement on Friday. Ask supplier about 4 inch nails price."></textarea>
+    <div class="flex" style="margin-top:10px"><button class="pri" id="nSave">Save note</button><button id="mic" hidden>🎤 Talk</button><span class="sub" id="micS"></span></div>
+    <div id="nList" style="margin-top:16px"></div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const pad=n=>String(n).padStart(2,'0');
+const dstr=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>dstr(new Date());
+const naira=n=>(n<0?'−':'')+'₦'+Math.round(Math.abs(n)).toLocaleString('en-NG');
+const num=n=>(+n.toFixed(2)).toLocaleString('en-NG',{maximumFractionDigits:2});
+const nice=d=>{const [y,m,dd]=d.split('-');return new Date(+y,+m-1,+dd).toLocaleDateString('en-NG',{weekday:'short',day:'numeric',month:'short',year:'numeric'})};
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+const writer=LS.get('sb-writer',null)||(()=>{const w='w'+uid();LS.set('sb-writer',w);return w})();
+
+const FAM={kg:['mass',1],g:['mass',.001],lb:['mass',.45359237],m:['len',1],cm:['len',.01],yard:['len',.9144],ft:['len',.3048],inch:['len',.0254],piece:['cnt',1],pair:['cnt',2],dozen:['cnt',12],litre:['vol',1],gallon:['vol',3.785]};
+const BASES=['piece','kg','yard','m','ft','inch','pair','dozen','litre','gallon','lb','bag','roll','sheet','length','bundle','carton','packet','tin','set'];
+const parseQty=s=>{s=String(s||'').trim().toLowerCase();if(!s)return NaN;if(s==='half')return .5;let m;if(m=s.match(/^(\d+(?:\.\d+)?)\s+(\d+)\/(\d+)$/))return +m[1]+m[2]/m[3];if(m=s.match(/^(\d+)\/(\d+)$/))return m[1]/m[2];return parseFloat(s.replace(/,/g,''))};
+const hasPack=p=>p&&p.pack&&p.packSize>0;
+const unitOpts=p=>{if(!p)return[];const o=[[p.unit,p.unit]];const f=FAM[p.unit];if(f)for(const u in FAM)if(u!==p.unit&&FAM[u][0]===f[0])o.push([u,u]);if(hasPack(p))o.push(['__pack',`${p.pack} (${num(p.packSize)} ${p.unit})`]);return o};
+const toBase=(p,q,u)=>u==='__pack'?q*p.packSize:(FAM[u]&&FAM[p.unit]&&FAM[u][0]===FAM[p.unit][0]?q*FAM[u][1]/FAM[p.unit][1]:q);
+const unitCost=p=>hasPack(p)?(+p.cost||0)/p.packSize:(+p.cost||0);
+const pl=(w,n)=>Math.abs(n)===1||['kg','g','lb','m','cm','ft'].includes(w)?w:/(s|x|ch|sh)$/.test(w)?w+'es':w+'s';
+const fmtStock=(p,q)=>{if(!p)return num(q);if(hasPack(p)&&p.packSize>1&&q>=0){const full=Math.floor(q/p.packSize+1e-9),rem=q-full*p.packSize,s=[];if(full>0)s.push(`${full} ${pl(p.pack,full)}`);if(rem>0.001||!s.length)s.push(`${num(rem)} ${pl(p.unit,rem)}`);return s.join(' + ')}return `${num(q)} ${pl(p.unit,q)}`};
+
+/* ---------- store: shared db when available, else this device ---------- */
+const S={products:new Map(),days:new Map(),mode:'loading'};
+let db=null, render=()=>{};
+const SEED={"base":"2026-12-07","products":{"cement":{"id":"cement","name":"Cement (Dangote) 50kg","cat":"","unit":"bag","pack":"","packSize":0,"cost":9500,"price":10500,"packPrice":0,"low":15,"start":80},"n3":{"id":"n3","name":"Nails 3 inch","cat":"","unit":"kg","pack":"bag","packSize":50,"cost":60000,"price":1500,"packPrice":70000,"low":20,"start":150},"n2":{"id":"n2","name":"Nails 2 inch","cat":"","unit":"kg","pack":"bag","packSize":50,"cost":62000,"price":1550,"packPrice":72000,"low":20,"start":100},"net":{"id":"net","name":"Mosquito net (white)","cat":"","unit":"yard","pack":"roll","packSize":100,"cost":50000,"price":700,"packPrice":65000,"low":40,"start":300},"cut":{"id":"cut","name":"Cutlass","cat":"","unit":"piece","pack":"carton","packSize":12,"cost":36000,"price":4000,"packPrice":45000,"low":12,"start":24},"wire":{"id":"wire","name":"Binding wire","cat":"","unit":"kg","pack":"roll","packSize":20,"cost":28000,"price":1700,"packPrice":32000,"low":10,"start":60},"sheet":{"id":"sheet","name":"Roofing sheet (long span)","cat":"","unit":"sheet","pack":"","packSize":0,"cost":6500,"price":7500,"packPrice":0,"low":20,"start":120},"hinge":{"id":"hinge","name":"Door hinges 4 inch","cat":"","unit":"pair","pack":"box","packSize":12,"cost":9600,"price":1200,"packPrice":13000,"low":12,"start":72},"shovel":{"id":"shovel","name":"Shovel","cat":"","unit":"piece","pack":"","packSize":0,"cost":4500,"price":5500,"packPrice":0,"low":4,"start":15},"pvc":{"id":"pvc","name":"PVC pipe 1/2 inch","cat":"","unit":"length","pack":"bundle","packSize":10,"cost":18000,"price":2300,"packPrice":21000,"low":10,"start":60}},"days":{"2026-11-27_demo":{"date":"2026-11-27","writer":"demo","items":[{"type":"sale","pid":"n2","pname":"Nails 2 inch","qty":5,"uq":5,"unit":"kg","amt":7750,"cost":6200.0,"by":"Blessing","note":"","id":"demo1","date":"2026-11-27","t":1795770420000},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":1.81436948,"uq":4,"unit":"lb","amt":2720.0,"cost":2177.24,"by":"Blessing","note":"","id":"demo2","date":"2026-11-27","t":1795774440000},{"type":"sale","pid":"wire","pname":"Binding wire","qty":0.5,"uq":0.5,"unit":"kg","amt":850.0,"cost":700.0,"by":"Blessing","note":"","id":"demo3","date":"2026-11-27","t":1795778460000},{"type":"sale","pid":"shovel","pname":"Shovel","qty":1,"uq":1,"unit":"piece","amt":5500,"cost":4500,"by":"Blessing","note":"","id":"demo4","date":"2026-11-27","t":1795782480000},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":5,"uq":5,"unit":"kg","amt":7500,"cost":6000.0,"by":"Mary","note":"","id":"demo5","date":"2026-11-27","t":1795786500000},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":2,"uq":2,"unit":"kg","amt":3000,"cost":2400.0,"by":"Blessing","note":"","id":"demo6","date":"2026-11-27","t":1795790520000}]},"2026-11-28_demo":{"date":"2026-11-28","writer":"demo","items":[{"type":"sale","pid":"sheet","pname":"Roofing sheet (long span)","qty":1,"uq":1,"unit":"sheet","amt":7500,"cost":6500,"by":"Blessing","note":"","id":"demo7","date":"2026-11-28","t":1795880940000},{"type":"sale","pid":"net","pname":"Mosquito net (white)","qty":0.5,"uq":0.5,"unit":"yard","amt":350.0,"cost":250.0,"by":"Blessing","note":"","id":"demo8","date":"2026-11-28","t":1795884960000},{"type":"sale","pid":"pvc","pname":"PVC pipe 1/2 inch","qty":5,"uq":5,"unit":"length","amt":11500,"cost":9000.0,"by":"Blessing","note":"","id":"demo9","date":"2026-11-28","t":1795852980000},{"type":"sale","pid":"net","pname":"Mosquito net (white)","qty":1,"uq":1,"unit":"yard","amt":700,"cost":500.0,"by":"Blessing","note":"","id":"demo10","date":"2026-11-28","t":1795857000000},{"type":"sale","pid":"cut","pname":"Cutlass","qty":5,"uq":5,"unit":"piece","amt":20000,"cost":15000.0,"by":"Blessing","note":"","id":"demo11","date":"2026-11-28","t":1795861020000},{"type":"sale","pid":"shovel","pname":"Shovel","qty":1,"uq":1,"unit":"piece","amt":5500,"cost":4500,"by":"Mary","note":"","id":"demo12","date":"2026-11-28","t":1795865040000},{"type":"sale","pid":"shovel","pname":"Shovel","qty":1,"uq":1,"unit":"piece","amt":5500,"cost":4500,"by":"Blessing","note":"","id":"demo13","date":"2026-11-28","t":1795869060000},{"type":"sale","pid":"pvc","pname":"PVC pipe 1/2 inch","qty":2,"uq":2,"unit":"length","amt":4600,"cost":3600.0,"by":"Mary","note":"","id":"demo14","date":"2026-11-28","t":1795873080000},{"type":"expense","cat":"Transport / delivery","amt":5000,"by":"Madam","note":"","id":"demo15","date":"2026-11-28","t":1795877100000}]},"2026-11-30_demo":{"date":"2026-11-30","writer":"demo","items":[{"type":"sale","pid":"pvc","pname":"PVC pipe 1/2 inch","qty":1,"uq":1,"unit":"length","amt":2300,"cost":1800.0,"by":"Blessing","note":"","id":"demo16","date":"2026-11-30","t":1796053920000},{"type":"sale","pid":"hinge","pname":"Door hinges 4 inch","qty":5,"uq":5,"unit":"pair","amt":6000,"cost":4000.0,"by":"Mary","note":"","id":"demo17","date":"2026-11-30","t":1796057940000},{"type":"sale","pid":"hinge","pname":"Door hinges 4 inch","qty":5,"uq":5,"unit":"pair","amt":6000,"cost":4000.0,"by":"Mary","note":"","id":"demo18","date":"2026-11-30","t":1796025960000},{"type":"sale","pid":"cut","pname":"Cutlass","qty":2,"uq":2,"unit":"piece","amt":8000,"cost":6000.0,"by":"Blessing","note":"","id":"demo19","date":"2026-11-30","t":1796029980000}]},"2026-12-01_demo":{"date":"2026-12-01","writer":"demo","items":[{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":0.5,"uq":0.5,"unit":"kg","amt":750.0,"cost":600.0,"by":"Mary","note":"","id":"demo20","date":"2026-12-01","t":1796120400000},{"type":"sale","pid":"shovel","pname":"Shovel","qty":2,"uq":2,"unit":"piece","amt":11000,"cost":9000,"by":"Mary","note":"","id":"demo21","date":"2026-12-01","t":1796124420000},{"type":"sale","pid":"hinge","pname":"Door hinges 4 inch","qty":3,"uq":3,"unit":"pair","amt":3600,"cost":2400.0,"by":"Blessing","note":"","id":"demo22","date":"2026-12-01","t":1796128440000},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":0.5,"uq":0.5,"unit":"kg","amt":750.0,"cost":600.0,"by":"Mary","note":"","id":"demo23","date":"2026-12-01","t":1796132460000},{"type":"sale","pid":"n2","pname":"Nails 2 inch","qty":1.81436948,"uq":4,"unit":"lb","amt":2810.0,"cost":2249.82,"by":"Mary","note":"","id":"demo24","date":"2026-12-01","t":1796136480000},{"type":"restock","pid":"cement","pname":"Cement (Dangote) 50kg","qty":40,"uq":40,"unit":"bag","amt":380000,"by":"Madam","note":"From Alhaji supplier, Ojo","id":"demo54","date":"2026-12-01","t":1796113080000}]},"2026-12-02_demo":{"date":"2026-12-02","writer":"demo","items":[{"type":"sale","pid":"hinge","pname":"Door hinges 4 inch","qty":5,"uq":5,"unit":"pair","amt":6000,"cost":4000.0,"by":"Blessing","note":"","id":"demo25","date":"2026-12-02","t":1796226900000},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":1.81436948,"uq":4,"unit":"lb","amt":2720.0,"cost":2177.24,"by":"Mary","note":"","id":"demo26","date":"2026-12-02","t":1796227320000},{"type":"sale","pid":"wire","pname":"Binding wire","qty":3,"uq":3,"unit":"kg","amt":5100,"cost":4200.0,"by":"Mary","note":"","id":"demo27","date":"2026-12-02","t":1796198940000},{"type":"sale","pid":"pvc","pname":"PVC pipe 1/2 inch","qty":5,"uq":5,"unit":"length","amt":11500,"cost":9000.0,"by":"Blessing","note":"","id":"demo28","date":"2026-12-02","t":1796202960000},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":3,"uq":3,"unit":"kg","amt":4500,"cost":3600.0,"by":"Mary","note":"","id":"demo29","date":"2026-12-02","t":1796206980000},{"type":"expense","cat":"Loading / labour","amt":5000,"by":"Madam","note":"","id":"demo30","date":"2026-12-02","t":1796211000000}]},"2026-12-03_demo":{"date":"2026-12-03","writer":"demo","items":[{"type":"sale","pid":"cement","pname":"Cement (Dangote) 50kg","qty":3,"uq":3,"unit":"bag","amt":31500,"cost":28500,"by":"Mary","note":"","id":"demo31","date":"2026-12-03","t":1796301420000},{"type":"sale","pid":"cut","pname":"Cutlass","qty":5,"uq":5,"unit":"piece","amt":20000,"cost":15000.0,"by":"Mary","note":"","id":"demo32","date":"2026-12-03","t":1796305440000},{"type":"sale","pid":"cement","pname":"Cement (Dangote) 50kg","qty":5,"uq":5,"unit":"bag","amt":52500,"cost":47500,"by":"Mary","note":"","id":"demo33","date":"2026-12-03","t":1796309460000},{"type":"sale","pid":"n2","pname":"Nails 2 inch","qty":0.5,"uq":0.5,"unit":"kg","amt":780.0,"cost":620.0,"by":"Blessing","note":"","id":"demo34","date":"2026-12-03","t":1796313480000}]},"2026-12-04_demo":{"date":"2026-12-04","writer":"demo","items":[{"type":"sale","pid":"cement","pname":"Cement (Dangote) 50kg","qty":2,"uq":2,"unit":"bag","amt":21000,"cost":19000,"by":"Mary","note":"","id":"demo35","date":"2026-12-04","t":1796400300000},{"type":"sale","pid":"n2","pname":"Nails 2 inch","qty":0.90718474,"uq":2,"unit":"lb","amt":1410.0,"cost":1124.91,"by":"Blessing","note":"","id":"demo36","date":"2026-12-04","t":1796371920000},{"type":"sale","pid":"sheet","pname":"Roofing sheet (long span)","qty":5,"uq":5,"unit":"sheet","amt":37500,"cost":32500,"by":"Mary","note":"","id":"demo37","date":"2026-12-04","t":1796375940000},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":2,"uq":2,"unit":"kg","amt":3000,"cost":2400.0,"by":"Mary","note":"","id":"demo38","date":"2026-12-04","t":1796379960000},{"type":"sale","pid":"sheet","pname":"Roofing sheet (long span)","qty":10,"uq":10,"unit":"sheet","amt":75000,"cost":65000,"by":"Mary","note":"","id":"demo39","date":"2026-12-04","t":1796383980000},{"type":"sale","pid":"n2","pname":"Nails 2 inch","qty":1.81436948,"uq":4,"unit":"lb","amt":2810.0,"cost":2249.82,"by":"Mary","note":"","id":"demo40","date":"2026-12-04","t":1796388000000},{"type":"sale","pid":"shovel","pname":"Shovel","qty":2,"uq":2,"unit":"piece","amt":11000,"cost":9000,"by":"Mary","note":"","id":"demo41","date":"2026-12-04","t":1796392020000},{"type":"expense","cat":"Fuel / electricity / NEPA","amt":15000,"by":"Madam","note":"Generator fuel","id":"demo55","date":"2026-12-04","t":1796376300000},{"type":"note","text":"SAMPLE DATA for the demo. Mr. Bayo wants 20 bags of cement on Friday. Ask supplier about 4 inch nails price.","by":"Madam","id":"demo56","date":"2026-12-04","t":1796380320000}]},"2026-12-05_demo":{"date":"2026-12-05","writer":"demo","items":[{"type":"sale","pid":"sheet","pname":"Roofing sheet (long span)","qty":2,"uq":2,"unit":"sheet","amt":15000,"cost":13000,"by":"Blessing","note":"","id":"demo42","date":"2026-12-05","t":1796482440000},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":2,"uq":2,"unit":"kg","amt":3000,"cost":2400.0,"by":"Blessing","note":"","id":"demo43","date":"2026-12-05","t":1796482860000},{"type":"sale","pid":"net","pname":"Mosquito net (white)","qty":2,"uq":2,"unit":"yard","amt":1400,"cost":1000.0,"by":"Blessing","note":"","id":"demo44","date":"2026-12-05","t":1796486880000},{"type":"sale","pid":"hinge","pname":"Door hinges 4 inch","qty":2,"uq":2,"unit":"pair","amt":2400,"cost":1600.0,"by":"Mary","note":"","id":"demo45","date":"2026-12-05","t":1796458500000},{"type":"sale","pid":"cut","pname":"Cutlass","qty":1,"uq":1,"unit":"piece","amt":4000,"cost":3000.0,"by":"Blessing","note":"","id":"demo46","date":"2026-12-05","t":1796462520000},{"type":"sale","pid":"sheet","pname":"Roofing sheet (long span)","qty":10,"uq":10,"unit":"sheet","amt":75000,"cost":65000,"by":"Mary","note":"","id":"demo47","date":"2026-12-05","t":1796466540000},{"type":"expense","cat":"Loading / labour","amt":5000,"by":"Madam","note":"","id":"demo48","date":"2026-12-05","t":1796470560000},{"type":"count","pid":"n3","pname":"Nails 3 inch","qty":126.87,"uq":126.87,"unit":"kg","expected":131.37126103999998,"by":"Madam","note":"Evening shelf check","id":"demo57","date":"2026-12-05","t":1796493600000}]},"2026-12-07_demo":{"date":"2026-12-07","writer":"demo","items":[{"type":"sale","pid":"wire","pname":"Binding wire","qty":2,"uq":2,"unit":"kg","amt":3400,"cost":2800.0,"by":"Blessing","note":"","id":"demo49","date":"2026-12-07","t":1796647380000},{"type":"sale","pid":"hinge","pname":"Door hinges 4 inch","qty":5,"uq":5,"unit":"pair","amt":6000,"cost":4000.0,"by":"Mary","note":"","id":"demo50","date":"2026-12-07","t":1796651400000},{"type":"sale","pid":"sheet","pname":"Roofing sheet (long span)","qty":5,"uq":5,"unit":"sheet","amt":37500,"cost":32500,"by":"Blessing","note":"","id":"demo51","date":"2026-12-07","t":1796655420000}]},"2026-11-29_demo":{"date":"2026-11-29","writer":"demo","items":[{"type":"open","pid":"n3","pname":"Nails 3 inch","qty":0,"by":"Blessing","note":"","id":"demo52","date":"2026-11-29","t":1795964640000},{"type":"open","pid":"net","pname":"Mosquito net (white)","qty":0,"by":"Mary","note":"","id":"demo53","date":"2026-11-29","t":1795968660000}]}}};
+function seedDemo(){const b=new Date(SEED.base+'T12:00'),n=new Date(),off=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate(),12)-b)/864e5),sh=ds=>{const [y,m,d]=ds.split('-');return dstr(new Date(+y,+m-1,+d+off))};
+  const days={};for(const v of Object.values(SEED.days)){const date=sh(v.date);days[date+'_demo']={...v,date,items:v.items.map(i=>({...i,date,t:i.t+off*864e5}))}}
+  LS.set('sb-products',SEED.products);LS.set('sb-days',days);LS.set('sb-demo',1)}
+const local=()=>{if(!LS.get('sb-demo',0))seedDemo();S.mode='local';S.products=new Map(Object.entries(LS.get('sb-products',{})));S.days=new Map(Object.entries(LS.get('sb-days',{})));render()};
+const saveLocal=()=>{LS.set('sb-products',Object.fromEntries(S.products));LS.set('sb-days',Object.fromEntries(S.days))};
+const queue={};const serial=(k,f)=>(queue[k]=(queue[k]||Promise.resolve()).then(f,f));
+async function putProduct(p){S.products.set(p.id,p);render();if(db)await serial('p'+p.id,()=>db.doc('products/'+p.id).set(p));else saveLocal()}
+async function dropProduct(id){S.products.delete(id);render();if(db)await serial('p'+id,()=>db.doc('products/'+id).delete());else saveLocal()}
+async function addItem(it){const key=it.date+'_'+writer;const d=S.days.get(key)||{date:it.date,writer,items:[]};const nd={...d,items:[...d.items,it]};S.days.set(key,nd);render();if(db)await serial(key,()=>db.doc('days/'+key).set(nd));else saveLocal()}
+async function delItem(key,id){const d=S.days.get(key);if(!d)return;const nd={...d,items:d.items.filter(i=>i.id!==id)};S.days.set(key,nd);render();if(db)await serial(key,()=>db.doc('days/'+key).set(nd));else saveLocal()}
+
+/* ---------- derived figures ---------- */
+let D={};
+function derive(){
+  const items=[];for(const [key,d] of S.days)for(const it of (d.items||[]))items.push({...it,key});
+  items.sort((a,b)=>a.t-b.t);
+  const stock={},opened={},miss=[];
+  for(const p of S.products.values())stock[p.id]=+p.start||0;
+  for(const it of items){const p=S.products.get(it.pid);if(!p)continue;
+    if(it.type==='sale'){stock[p.id]-=it.qty;if(opened[p.id])opened[p.id].sold+=it.qty}
+    else if(it.type==='restock')stock[p.id]+=it.qty;
+    else if(it.type==='open')opened[p.id]={date:it.date,sold:0};
+    else if(it.type==='count'){const gap=stock[p.id]-it.qty;if(Math.abs(gap)>1e-6)miss.push({...it,gap,val:gap*unitCost(p)});stock[p.id]=it.qty}}
+  D={items,stock,opened,miss};
+}
+const isLow=p=>(D.stock[p.id]??0)<=(+p.low||0);
+const pByName=n=>{n=String(n||'').trim().toLowerCase();for(const p of S.products.values())if(p.name.toLowerCase()===n)return p;return null};
+function sums(from,to){let sales=0,cogs=0,exp=0,bought=0,missV=0;const byDay={},byP={};
+  for(const it of D.items){if(it.date<from||it.date>to)continue;const dd=byDay[it.date]||(byDay[it.date]={sales:0,cogs:0,exp:0});
+    if(it.type==='sale'){sales+=+it.amt||0;cogs+=+it.cost||0;dd.sales+=+it.amt||0;dd.cogs+=+it.cost||0;const b=byP[it.pid]||(byP[it.pid]={qty:0,amt:0,gain:0});b.qty+=it.qty;b.amt+=+it.amt||0;b.gain+=(+it.amt||0)-(+it.cost||0)}
+    else if(it.type==='expense'){exp+=+it.amt||0;dd.exp+=+it.amt||0}
+    else if(it.type==='restock')bought+=+it.amt||0}
+  for(const m of D.miss)if(m.date>=from&&m.date<=to&&m.gap>0)missV+=m.val;
+  return{sales,cogs,exp,bought,missV,gain:sales-cogs-exp,byDay,byP}}
+
+/* ---------- tabs ---------- */
+const TABS=['record','stock','report','history','notes'];
+function showTab(){const t=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'record';$$('section').forEach(s=>s.classList.toggle('on',s.id===t));$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===t))}
+addEventListener('hashchange',showTab);showTab();
+
+/* ---------- record form ---------- */
+let rType='sale',amtTouched=false;
+$('#rDate').value=today();$('#rBy').value=LS.get('sb-by','');
+$('#types').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();setType(b.dataset.k)});
+function setType(k){rType=k;$$('#types button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  const pr=k!=='expense';$('#wProd').hidden=!pr;$('#wCat').hidden=pr;$('#wQty').hidden=!(k==='sale'||k==='restock'||k==='count');$('#wAmt').hidden=!(k==='sale'||k==='restock'||k==='expense');
+  $('#lQty').textContent=k==='count'?'How much did you count on the shelf':k==='restock'?'How much did you buy':'How much was sold';
+  $('#lAmt').textContent=k==='restock'?'Total you paid (₦)':k==='expense'?'Amount spent (₦)':'Total money collected (₦)';
+  $('#rSave').textContent={sale:'Save sale',restock:'Save purchase',open:'Record opening',count:'Save count',expense:'Save expense'}[k];
+  amtTouched=false;fillUnits();calc()}
+function curP(){return pByName($('#rProd').value)}
+function fillUnits(){const p=curP(),sel=$('#rUnit'),old=sel.value;sel.innerHTML=unitOpts(p).map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');if([...sel.options].some(o=>o.value===old))sel.value=old;
+  const info=$('#rInfo');if(!p){info.textContent=$('#rProd').value?'Not in your product list yet — add it on the Stock tab first.':'';return}
+  const o=D.opened[p.id];info.textContent=`Remaining: ${fmtStock(p,D.stock[p.id]??0)}`+(o&&hasPack(p)?` · ${p.pack} opened ${nice(o.date)}, ${num(o.sold)} ${p.unit} sold from it`:'')}
+function calc(){const p=curP(),q=parseQty($('#rQty').value),u=$('#rUnit').value;let hint='',chk='';
+  if(p&&q>0){const b=toBase(p,q,u);
+    if(rType==='sale'){const auto=u==='__pack'&&+p.packPrice?q*p.packPrice:b*(+p.price||0);if(!amtTouched&&auto)$('#rAmt').value=Math.round(auto);hint=`Book price: ${naira(auto)}${u!==p.unit?` (= ${num(b)} ${p.unit})`:''}`;
+      const left=(D.stock[p.id]??0)-b;chk=left<-1e-6?`Careful: the book shows only ${fmtStock(p,D.stock[p.id]??0)} left.`:`After this sale: ${fmtStock(p,left)} left.`}
+    if(rType==='restock'){const auto=b*unitCost(p);if(!amtTouched&&auto)$('#rAmt').value=Math.round(auto);hint=auto?`At your last cost: ${naira(auto)}`:''}
+    if(rType==='count'){const ex=D.stock[p.id]??0,gap=ex-b;chk=Math.abs(gap)<1e-6?'Matches the book exactly.':gap>0?`The book says ${fmtStock(p,ex)}. ${num(gap)} ${p.unit} is MISSING (worth ${naira(gap*unitCost(p))}).`:`The book says ${fmtStock(p,ex)}. You have ${num(-gap)} ${p.unit} MORE than recorded — a purchase may not have been entered.`}}
+  if(rType==='open'&&p)chk=hasPack(p)?`This marks one new ${p.pack} (${num(p.packSize)} ${p.unit}) as opened today, so you can see how much is sold from it.`:'This product has no bag/roll size set — edit it on the Stock tab.';
+  $('#rAmtHint').textContent=hint;$('#rCheck').textContent=chk}
+$('#rProd').addEventListener('input',()=>{amtTouched=false;fillUnits();calc()});
+$('#rQty').addEventListener('input',()=>{amtTouched=false;calc()});$('#rUnit').addEventListener('change',()=>{amtTouched=false;calc()});
+$('#rAmt').addEventListener('input',()=>amtTouched=true);
+function toast(msg,bad){const t=$('#toast');t.textContent=msg;t.classList.toggle('err',!!bad);t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',5000)}
+$('#rf').addEventListener('submit',async e=>{e.preventDefault();
+  const date=$('#rDate').value||today(),by=$('#rBy').value.trim(),note=$('#rNote').value.trim();LS.set('sb-by',by);
+  const it={id:uid(),t:date===today()?Date.now():new Date(date+'T12:00').getTime(),date,type:rType,by,note};
+  if(rType==='expense'){it.cat=$('#rCat').value;it.amt=parseQty($('#rAmt').value);if(!(it.amt>0))return toast('Enter the amount spent.',1)}
+  else{const p=curP();if(!p)return toast('Choose a product from your list (add new ones on the Stock tab).',1);it.pid=p.id;it.pname=p.name;
+    if(rType==='open'){if(!hasPack(p))return toast('Set the bag/roll size for this product first.',1);it.qty=0}
+    else{const q=parseQty($('#rQty').value);if(!(q>0)&&!(rType==='count'&&q===0))return toast('Enter how much.',1);const u=$('#rUnit').value;it.qty=toBase(p,q,u);it.uq=q;it.unit=u==='__pack'?p.pack:u;
+      if(rType==='count')it.expected=D.stock[p.id]??0;
+      if(rType==='sale'||rType==='restock'){it.amt=parseQty($('#rAmt').value)||0;if(!(it.amt>0))return toast('Enter the money amount.',1)}
+      if(rType==='sale')it.cost=it.qty*unitCost(p);
+      if(rType==='restock'&&it.amt>0){const nc=hasPack(p)?it.amt/it.qty*p.packSize:it.amt/it.qty;if(Math.abs(nc-(+p.cost||0))>.5)putProduct({...p,cost:Math.round(nc*100)/100}).catch(()=>{})}}}
+  try{await addItem(it);toast('Saved ✓');$('#rQty').value='';$('#rAmt').value='';$('#rNote').value='';amtTouched=false;calc()}catch(err){toast('Could not save: '+(err&&err.code||'try again'),1)}});
+
+/* ---------- stock ---------- */
+$('#sQ').addEventListener('input',()=>render());$('#sF').addEventListener('change',()=>render());
+$('#addP').addEventListener('click',()=>editP(null));
+function editP(id){const p=id?S.products.get(id):{id:uid(),name:'',cat:'',unit:'piece',pack:'',packSize:'',cost:'',price:'',packPrice:'',low:'',start:''};
+  const opt=BASES.map(u=>`<option${u===p.unit?' selected':''}>${u}</option>`).join('');
+  $('#pEdit').innerHTML=`<div class="card" style="margin-top:14px;border-color:var(--red)"><h3 style="font-size:20px">${id?'Edit product':'New product'}</h3>
+  <div class="g2"><div><label for="eN">Name (include size, e.g. "Nails 3 inch")</label><input id="eN" value="${esc(p.name)}"></div>
+  <div><label for="eU">Sold in (smallest unit)</label><select id="eU">${opt}</select></div></div>
+  <div class="g2"><div><label for="eK">Comes in a (bag, roll, carton… leave empty if none)</label><input id="eK" value="${esc(p.pack)}" placeholder="bag"></div>
+  <div><label for="eS">How many <span class="eu"></span> in one</label><input id="eS" inputmode="decimal" value="${esc(p.packSize)}" placeholder="50"></div></div>
+  <div class="g2"><div><label for="eC">Your cost price per <span class="ek"></span> (₦)</label><input id="eC" inputmode="decimal" value="${esc(p.cost)}"></div>
+  <div><label for="eP">Selling price per <span class="eu"></span> (₦)</label><input id="eP" inputmode="decimal" value="${esc(p.price)}"></div></div>
+  <div class="g2"><div><label for="eQ">Selling price for a full <span class="ek"></span> (₦, optional)</label><input id="eQ" inputmode="decimal" value="${esc(p.packPrice)}"></div>
+  <div><label for="eL">Warn me when it falls to (<span class="eu"></span>)</label><input id="eL" inputmode="decimal" value="${esc(p.low)}"></div></div>
+  ${id?'':`<label for="eT">How much do you have right now (<span class="eu"></span>)</label><input id="eT" inputmode="decimal" value="" placeholder="e.g. 3 bags of 50kg = 150">`}
+  <div class="flex" style="margin-top:14px"><button class="pri" id="eSave">Save product</button><button id="eX">Cancel</button>${id?'<button id="eDel">Delete product</button>':''}</div></div>`;
+  const lab=()=>{const u=$('#eU').value,k=$('#eK').value.trim();$$('.eu').forEach(s=>s.textContent=u);$$('.ek').forEach(s=>s.textContent=k||u)};lab();
+  $('#eU').addEventListener('change',lab);$('#eK').addEventListener('input',lab);$('#eN').focus();
+  $('#eX').addEventListener('click',()=>$('#pEdit').innerHTML='');
+  $('#eDel')?.addEventListener('click',e=>{if(e.target.dataset.sure){dropProduct(p.id);$('#pEdit').innerHTML=''}else{e.target.dataset.sure=1;e.target.textContent='Tap again to delete'}});
+  $('#eSave').addEventListener('click',()=>{const n=$('#eN').value.trim();if(!n)return $('#eN').focus();const dup=pByName(n);if(dup&&dup.id!==p.id){$('#eN').setCustomValidity('');alertIn('A product with this name already exists.');return}
+    const k=$('#eK').value.trim(),sz=parseQty($('#eS').value);
+    putProduct({...p,name:n,unit:$('#eU').value,pack:k&&sz>0?k:'',packSize:k&&sz>0?sz:0,cost:parseQty($('#eC').value)||0,price:parseQty($('#eP').value)||0,packPrice:parseQty($('#eQ').value)||0,low:parseQty($('#eL').value)||0,start:id?p.start:(parseQty($('#eT')?.value)||0)});$('#pEdit').innerHTML=''})}
+function alertIn(m){const x=document.createElement('p');x.className='hint';x.style.color='var(--red)';x.textContent=m;$('#eSave').parentNode.after(x)}
+$('#sTab').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=S.products.get(b.dataset.id);if(!p)return;
+  if(b.dataset.a==='edit')return editP(p.id);location.hash='record';$('#rProd').value=p.name;setType(b.dataset.a);scrollTo(0,0)});
+function renderStock(){const q=$('#sQ').value.trim().toLowerCase(),f=$('#sF').value;let tot=0;
+  const ps=[...S.products.values()].sort((a,b)=>a.name.localeCompare(b.name));
+  const rows=ps.filter(p=>(!q||p.name.toLowerCase().includes(q))&&(f==='all'||isLow(p))).map(p=>{const s=D.stock[p.id]??0,v=Math.max(s,0)*unitCost(p),o=D.opened[p.id];tot+=v;
+    const tag=s<=0?'<span class="low out">Finished</span>':isLow(p)?'<span class="low">Running low</span>':'';
+    const op=hasPack(p)?(o?`Opened ${esc(nice(o.date))}<div class="sub">${num(o.sold)} of ${num(p.packSize)} ${esc(p.unit)} sold from it</div>`:'<span class="sub">—</span>'):'';
+    return `<tr><td><b>${esc(p.name)}</b><div class="sub">${hasPack(p)?`${esc(p.pack)} of ${num(p.packSize)} ${esc(p.unit)} · `:''}sells ${naira(+p.price||0)}/${esc(p.unit)}</div></td><td><b>${esc(fmtStock(p,s))}</b> ${tag}${hasPack(p)&&p.packSize>1?`<div class="sub">${num(s)} ${esc(p.unit)} in all</div>`:''}</td><td>${op}</td><td class="n">${naira(v)}</td><td><div class="flex"><button class="sm" data-a="count" data-id="${esc(p.id)}">Count</button>${hasPack(p)?`<button class="sm" data-a="open" data-id="${esc(p.id)}">Open ${esc(p.pack)}</button>`:''}<button class="sm" data-a="edit" data-id="${esc(p.id)}">Edit</button></div></td></tr>`}).join('');
+  $('#sTab tbody').innerHTML=rows||`<tr><td colspan="5" class="sub">${S.products.size?'Nothing matches.':'No products yet. Tap “Add product” — start with the things you sell most.'}</td></tr>`;
+  $('#sTot').textContent=S.products.size?`Goods shown are worth about ${naira(tot)} at your cost price.`:''}
+
+/* ---------- report ---------- */
+let per='today';$('#per').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;per=b.dataset.p;$$('#per button').forEach(x=>x.classList.toggle('on',x===b));renderReport()});
+function range(){const n=new Date(),t=today();if(per==='today')return[t,t];if(per==='week')return[dstr(new Date(n.getFullYear(),n.getMonth(),n.getDate()-6)),t];if(per==='month')return[dstr(new Date(n.getFullYear(),n.getMonth(),1)),t];if(per==='last')return[dstr(new Date(n.getFullYear(),n.getMonth()-1,1)),dstr(new Date(n.getFullYear(),n.getMonth(),0))];return['0000','9999']}
+function renderReport(){const [a,b]=range(),s=sums(a,b);
+  $('#tiles').innerHTML=[['Sales',s.sales],['Cost of goods sold',s.cogs],['Gain on goods',s.sales-s.cogs],['Expenses',s.exp],['Real gain',s.gain,1],['Spent buying stock',s.bought],['Missing goods',s.missV]].map(([l,v,k])=>`<div class="tile${k?' key':''}"><span>${l}</span><b>${naira(v)}</b></div>`).join('');
+  const ds=Object.keys(s.byDay).sort().reverse(),mx=Math.max(1,...ds.map(d=>s.byDay[d].sales));
+  $('#days').innerHTML=ds.length?`<tr><th>Day</th><th></th><th class="n">Sales</th><th class="n">Expenses</th><th class="n">Real gain</th></tr>`+ds.map(d=>{const x=s.byDay[d];return `<tr><td style="white-space:nowrap">${esc(nice(d))}</td><td style="width:30%"><div class="bar" style="width:${x.sales/mx*100}%"></div></td><td class="n">${naira(x.sales)}</td><td class="n">${naira(x.exp)}</td><td class="n">${naira(x.sales-x.cogs-x.exp)}</td></tr>`}).join(''):'<tr><td class="sub">No entries in this period.</td></tr>';
+  const tp=Object.entries(s.byP).sort((x,y)=>y[1].amt-x[1].amt).slice(0,10);
+  $('#top').innerHTML=tp.length?`<table><tr><th>Product</th><th class="n">Sold</th><th class="n">Money</th><th class="n">Gain</th></tr>${tp.map(([id,v])=>{const p=S.products.get(id);return `<tr><td>${esc(p?p.name:'(deleted)')}</td><td class="n">${p?esc(fmtStock(p,v.qty)):num(v.qty)}</td><td class="n">${naira(v.amt)}</td><td class="n">${naira(v.gain)}</td></tr>`}).join('')}</table>`:'<p class="sub">No sales in this period.</p>';
+  const ms=D.miss.filter(m=>m.date>=a&&m.date<=b).reverse();
+  $('#miss').innerHTML=ms.length?`<table class="stack"><thead><tr><th>Counted</th><th>Product</th><th class="n">Book said</th><th class="n">Found</th><th class="n">Gap</th><th class="n">Worth</th></tr></thead><tbody>${ms.map(m=>{const p=S.products.get(m.pid);return `<tr><td>${esc(nice(m.date))}${m.by?`<div class="sub">by ${esc(m.by)}</div>`:''}</td><td>${esc(p?p.name:m.pname)}</td><td class="n">${p?esc(fmtStock(p,m.expected??m.qty+m.gap)):''}</td><td class="n">${p?esc(fmtStock(p,m.qty)):''}</td><td class="n" style="color:${m.gap>0?'var(--red)':'var(--grn)'}">${m.gap>0?'−':'+'}${num(Math.abs(m.gap))} ${esc(p?p.unit:'')}</td><td class="n">${naira(m.val)}</td></tr>`}).join('')}</tbody></table>`:'<p class="sub">No differences found. Use “Count” on the Stock tab to check the shelves against the book.</p>'}
+
+/* ---------- history & lists ---------- */
+const TL={sale:'Sold',restock:'Bought',open:'Opened',count:'Counted',expense:'Expense',note:'Note'};
+function itemRow(it,del){const p=S.products.get(it.pid);const what=it.type==='expense'?`${esc(it.cat)}`:it.type==='note'?esc(it.text):esc(p?p.name:it.pname||'');
+  const q=it.type==='open'&&p?`1 ${esc(p.pack)}`:it.uq!=null?`${num(it.uq)} ${esc(it.unit)}`:'';
+  return `<tr><td style="white-space:nowrap">${esc(nice(it.date))}<div class="sub">${new Date(it.t).toLocaleTimeString('en-NG',{hour:'numeric',minute:'2-digit'})}</div></td><td><span class="pill">${TL[it.type]}</span> ${what}${it.note?`<div class="sub">${esc(it.note)}</div>`:''}</td><td class="n">${q}</td><td class="n">${it.amt?naira(it.amt):''}</td><td>${esc(it.by||'')}</td><td>${del?`<button class="sm" data-k="${esc(it.key)}" data-i="${esc(it.id)}">Delete</button>`:''}</td></tr>`}
+const delH=e=>{const b=e.target.closest('button[data-i]');if(!b)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Sure?';return}delItem(b.dataset.k,b.dataset.i)};
+$('#hTab').addEventListener('click',delH);$('#todayList').addEventListener('click',delH);$('#nList').addEventListener('click',delH);
+$('#hQ').addEventListener('input',()=>renderHist());$('#hT').addEventListener('change',()=>renderHist());
+function renderHist(){const q=$('#hQ').value.trim().toLowerCase(),t=$('#hT').value;
+  const r=D.items.filter(it=>it.type!=='note'&&(!t||it.type===t)&&(!q||[it.pname,S.products.get(it.pid)?.name,it.by,it.note,it.cat].join(' ').toLowerCase().includes(q))).reverse();
+  $('#hTab tbody').innerHTML=r.slice(0,300).map(it=>itemRow(it,1)).join('')||'<tr><td colspan="6" class="sub">Nothing found.</td></tr>';
+  $('#hMore').textContent=r.length>300?`Showing the latest 300 of ${r.length}. Search to narrow it down.`:`${r.length} entr${r.length===1?'y':'ies'}.`}
+function renderToday(){const t=today(),r=D.items.filter(it=>it.date===t&&it.type!=='note').reverse();
+  $('#todayList').innerHTML=r.length?`<div class="scroll"><table class="stack"><thead><tr><th>When</th><th>What</th><th class="n">Qty</th><th class="n">₦</th><th>By</th><th></th></tr></thead><tbody>${r.map(it=>itemRow(it,1)).join('')}</tbody></table></div>`:'<p class="sub">Nothing recorded today yet.</p>'}
+function renderNotes(){const r=D.items.filter(it=>it.type==='note').reverse();
+  $('#nList').innerHTML=r.length?r.map(it=>`<div class="card" style="margin:0 0 10px;padding:14px"><div class="flex" style="justify-content:space-between"><span class="sub">${esc(nice(it.date))}${it.by?' · '+esc(it.by):''}</span><button class="sm" data-k="${esc(it.key)}" data-i="${esc(it.id)}">Delete</button></div><div style="white-space:pre-wrap;margin-top:6px">${esc(it.text)}</div></div>`).join(''):'<p class="sub">No notes yet.</p>'}
+$('#nSave').addEventListener('click',async()=>{const text=$('#nT').value.trim();if(!text)return;await addItem({id:uid(),t:Date.now(),date:today(),type:'note',text,by:LS.get('sb-by','')});$('#nT').value=''});
+
+render=function(){derive();
+  $('#plist').innerHTML=[...S.products.values()].map(p=>`<option value="${esc(p.name)}">`).join('');
+  const s=sums(today(),today());$('#fSales').textContent=naira(s.sales);$('#fGain').textContent=naira(s.gain);
+  $('#fLow').textContent=[...S.products.values()].filter(isLow).length;$('#fProd').textContent=S.products.size;
+  $('#sync').textContent=S.mode==='db'?'Saved online · shared with everyone you invite':S.mode==='local'?'Saved on this device only':'Loading your records…';
+  fillUnits();calc();renderStock();renderReport();renderHist();renderToday();renderNotes()};
+setType('sale');render();
+document.getElementById('demoReset').addEventListener('click',e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Tap again to reset';return}seedDemo();location.hash='record';location.reload()});
+
+/* ---------- connect ---------- */
+(async()=>{let c=null;try{c=window.claude&&await window.claude.use('db')}catch(e){}
+  if(!c)return local();db=c;S.mode='db';let got=0;
+  const tm=setTimeout(()=>{if(got<2)$('#sync').textContent='Can’t reach your records yet — check your internet'},10000);
+  const fail=e=>{$('#sync').textContent='Connection lost — reload the page to see the latest';};
+  db.collection('products').onSnapshot(s=>{S.products=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));if(!s.metadata.fromCache&&++got>=2)clearTimeout(tm);render()},fail);
+  db.collection('days').onSnapshot(s=>{S.days=new Map(s.docs.map(d=>[d.id,{...d.data(),items:[...(d.data().items||[])]}]));if(!s.metadata.fromCache&&++got>=2)clearTimeout(tm);render()},fail);
+  render()})();
+(async()=>{let d=null;try{d=window.claude&&await window.claude.use('dictation')}catch(e){}if(!d)return;const m=$('#mic');m.hidden=false;let on=false;
+  d.onFinal(({text})=>{const t=$('#nT');t.value=(t.value?t.value.trimEnd()+' ':'')+text});
+  d.onPartial(({text})=>$('#micS').textContent=text);
+  d.onState(({state})=>{on=state==='listening';m.textContent=on?'■ Stop':'🎤 Talk';if(!on)$('#micS').textContent=''});
+  m.addEventListener('click',()=>{if(on)d.stop();else d.start().catch(err=>{$('#micS').textContent=err&&err.code==='not_granted'?'Microphone not allowed — type instead.':'';if(err&&err.code==='not_granted')m.hidden=true})})})();
+}
+</script>
+</body>
+</html>
