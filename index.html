@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: plain, sturdy, a shop ledger the girls can't get wrong
+/* VOICE: plain, sturdy, a shop ledger the owner can't get wrong
    IDEA: the counter ledger book of a building-materials shop
    PICTURE: the entry slip itself, big, at the top; stock shown as full bags + opened bag
    COLOUR and TYPE: concrete white, ink, brick red lead, safety yellow for "running low"; Archivo + Inter
@@ -38,13 +38,18 @@ button.on,button.pri{background:var(--red);border-color:var(--red);color:#fff}
 button.sm{min-height:36px;padding:4px 10px;font-size:13px}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:1px}
 label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+label.chk{display:flex;gap:10px;align-items:center;font-weight:500;margin-top:14px;cursor:pointer}
+label.chk input{width:22px;height:22px;min-height:0;flex:none}
 input,select,textarea{width:100%;font:16px Inter,sans-serif;min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 textarea{min-height:90px}
 .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 16px}
 .hint{font-size:14px;color:var(--mut);margin:6px 0 0}
-.big{font:800 clamp(26px,5vw,40px) Archivo,sans-serif}
 .toast{background:var(--grn);color:#fff;border-radius:10px;padding:10px 14px;margin-top:12px;display:none}
 .err{background:var(--red)}
+.editbar{background:var(--yel);color:#1c1f1d;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-weight:600}
+.basket{border:1px dashed var(--line);border-radius:12px;padding:10px 14px;margin-top:14px}
+.basket .ln{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.basket .ln:last-of-type{border-bottom:0}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:13px;color:var(--mut);font-weight:600}
@@ -60,11 +65,14 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .flex{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pill{font-size:12px;border:1px solid var(--line);border-radius:20px;padding:1px 8px;white-space:nowrap}
 .scroll{overflow-x:auto}
+.bad{color:var(--red);font-weight:600}.good{color:var(--grn);font-weight:600}
 .sug{margin-top:6px;border:1px solid var(--line);border-radius:10px;background:var(--card);max-height:300px;overflow-y:auto}
 .sug button{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;font-weight:500;background:none}
 .sug button:last-child{border-bottom:0}.sug button.on{background:var(--bg);color:var(--ink)}.sug .sub{white-space:nowrap}
 select:disabled{opacity:.6}
-@media(max-width:600px){#days td:nth-child(2),#days th:nth-child(2){display:none}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+.crow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.crow .ins{display:flex;gap:8px}.crow .ins input{min-height:44px}
+@media(max-width:600px){.crow{grid-template-columns:1fr}#days td:nth-child(2),#days th:nth-child(2){display:none}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -85,8 +93,9 @@ select:disabled{opacity:.6}
 <main>
 <section id="record">
   <div class="card">
+    <div class="editbar" id="editBar" hidden></div>
     <div class="seg" id="types">
-      <button data-k="sale" class="on">Sold</button><button data-k="payment">Customer paid (part payment)</button><button data-k="restock">Bought stock</button><button data-k="open">Opened a bag / roll</button><button data-k="count">Counted stock</button><button data-k="expense">Expense</button>
+      <button data-k="sale" class="on">Sold</button><button data-k="payment">Customer paid (part payment)</button><button data-k="handover">Cash handed in</button><button data-k="restock">Bought stock</button><button data-k="return">Goods returned</button><button data-k="count">Counted stock</button><button data-k="expense">Expense</button>
     </div>
     <form id="rf" autocomplete="off">
       <div id="wProd"><label for="rProd">Product</label><input id="rProd" placeholder="Tap to choose, or type to search" role="combobox" aria-expanded="false" aria-controls="pSug" autocomplete="off"><div id="pSug" class="sug" role="listbox" hidden></div><p class="hint" id="rInfo"></p></div>
@@ -94,32 +103,50 @@ select:disabled{opacity:.6}
         <div><label for="rQty" id="lQty">How much</label><input id="rQty" inputmode="decimal" placeholder="e.g. 3, 1/2, 2.5"></div>
         <div><label for="rUnit">Unit</label><select id="rUnit"></select></div>
       </div>
-      <div id="wCat"><label for="rCat">What was it for</label><select id="rCat"><option>Transport / delivery</option><option>Loading / labour</option><option>Food / feeding</option><option>Rent</option><option>Fuel / electricity / NEPA</option><option>Salary</option><option>Repairs</option><option>Levy / tax</option><option>Other</option></select><div id="wCatO" hidden><label for="rCatO">Type what it was for</label><input id="rCatO" placeholder="e.g. Signboard, Customer refund, Bank charges"></div></div>
+      <div id="wCat"><label for="rCat">What was it for</label><select id="rCat"></select><div id="wCatO" hidden><label for="rCatO">Type what it was for</label><input id="rCatO" placeholder="e.g. Signboard, Bank charges"></div>
+        <label class="chk"><input type="checkbox" id="rDrawer"> Paid from the shop's cash (the day's sales money)</label></div>
       <div class="g2">
         <div id="wAmt"><label for="rAmt" id="lAmt">Total money (₦)</label><input id="rAmt" inputmode="decimal"><p class="hint" id="rAmtHint"></p></div>
         <div><label for="rDate">Date</label><input id="rDate" type="date"></div>
       </div>
-      <div id="wHow"><label>How did they pay?</label><div class="seg" id="payM" style="margin:0"><button data-m="cash" class="on">Cash</button><button data-m="transfer">Transfer</button><button data-m="credit">Paying in parts</button></div></div>
-      <div class="g2" id="wCust"><div><label for="rCust">Customer name</label><input id="rCust" list="clist" placeholder="e.g. Mr. Okafor"><datalist id="clist"></datalist></div><div><label for="rPhone">Phone (optional)</label><input id="rPhone" inputmode="tel" placeholder="080…"></div></div>
+      <div id="wAddLine" class="flex" style="margin-top:12px"><button type="button" id="addLine">+ Add another item to this sale</button></div>
+      <div id="basket" class="basket" hidden></div>
+      <div id="wHow"><label id="lHow">How did they pay?</label><div class="seg" id="payM" style="margin:0"><button data-m="cash" class="on">Cash</button><button data-m="transfer">Transfer</button><button data-m="credit">Paying in parts</button></div></div>
+      <div class="g2" id="wCust"><div><label for="rCust">Customer name</label><input id="rCust" list="clist" placeholder="e.g. Mr. Okafor"><datalist id="clist"></datalist></div><div id="wPhone"><label for="rPhone">Phone (optional)</label><input id="rPhone" inputmode="tel" placeholder="080…"></div></div>
       <div class="g2" id="wPaid"><div id="wPaidAmt"><label for="rPaid">Paid now (₦)</label><input id="rPaid" inputmode="decimal" placeholder="0 if nothing yet"></div><div><label for="rPaidBy">Paid by</label><select id="rPaidBy"><option value="cash">Cash</option><option value="transfer">Transfer</option></select></div></div>
       <div class="g2">
-        <div><label for="rBy">Entered by</label><input id="rBy" placeholder="Your name"></div>
+        <div><label for="rBy" id="lBy">Sold by (which girl)</label><input id="rBy" list="blist" placeholder="e.g. Blessing"><datalist id="blist"></datalist></div>
         <div><label for="rNote">Note (optional)</label><input id="rNote" placeholder="Customer, supplier, anything"></div>
       </div>
       <p class="hint" id="rCheck"></p>
-      <div class="flex" style="margin-top:16px"><button class="pri" type="submit" id="rSave">Save</button></div>
-      <div class="toast" id="toast"></div>
+      <div class="flex" style="margin-top:16px"><button class="pri" type="submit" id="rSave">Save</button><button type="button" id="cancelEdit" hidden>Cancel editing</button></div>
+      <div class="toast" id="toast" role="status"></div>
     </form>
   </div>
-  <div class="card"><h2 style="font-size:22px">Today's entries</h2><div id="todayList"></div></div>
+  <div class="card"><h2 style="font-size:22px" id="dayTitle">Entries for today</h2><p class="hint">Change the date above to enter or check another day. The form stays on that date, so you can add a whole day's sales one after another.</p><div id="todayList" style="margin-top:8px"></div></div>
 </section>
 
 <section id="stock">
+  <div id="countRes"></div>
+  <div class="card" id="countAll" hidden>
+    <div class="flex" style="justify-content:space-between"><h2 style="font-size:24px">Count everything</h2><button id="caX">Close</button></div>
+    <p class="hint">Walk the shelves and type what you find. Leave a product empty to skip it. For bags and rolls, type the full ones and the loose amount separately.</p>
+    <div class="g2"><div><label for="caDate">Date of count</label><input id="caDate" type="date"></div><div><label for="caBy">Counted by</label><input id="caBy" placeholder="e.g. Madam"></div></div>
+    <div id="caList" style="margin-top:10px"></div>
+    <div class="flex" style="margin-top:16px"><button class="pri" id="caSave">Save count</button><span class="hint" id="caMsg"></span></div>
+  </div>
   <div class="card">
-    <div class="flex" style="justify-content:space-between"><h2 style="font-size:26px">What is remaining</h2><button class="pri" id="addP">Add product</button></div>
+    <div class="flex" style="justify-content:space-between"><h2 style="font-size:26px">What is remaining</h2><div class="flex"><button class="pri" id="caOpen">Count everything</button><button id="addP">Add product</button><button id="impOpen">Load from Excel</button></div></div>
+    <div id="imp" hidden class="card" style="margin-top:14px;border-color:var(--red)">
+      <h3 style="font-size:20px">Load products from Excel</h3>
+      <p class="hint">1. Get the template and fill one row per product. 2. Choose the filled file. 3. Check the list and add them. Products already in your book get their prices updated; their stock is not touched.</p>
+      <div class="flex" style="margin-top:12px"><button id="impTpl" type="button">Get the Excel template</button><label class="btn" style="margin:0;display:inline-flex;align-items:center" for="impFile">Choose filled file</label><input type="file" id="impFile" accept=".xlsx,.xls,.csv" hidden><button type="button" id="impX">Close</button></div>
+      <p class="hint" id="impMsg" role="status"></p>
+      <div id="impPrev"></div>
+    </div>
     <div class="g2" style="margin-top:8px"><div><label for="sQ">Search</label><input id="sQ" placeholder="cutlass, nails, net…"></div><div><label for="sF">Show</label><select id="sF"><option value="all">All products</option><option value="low">Running low or finished</option></select></div></div>
     <div id="pEdit"></div>
-    <div class="scroll" style="margin-top:14px"><table class="stack" id="sTab"><thead><tr><th>Product</th><th>Remaining</th><th>Opened bag / roll</th><th class="n">Worth (cost)</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="scroll" style="margin-top:14px"><table class="stack" id="sTab"><thead><tr><th>Product</th><th>Remaining</th><th>Open bag / roll</th><th class="n">Worth (cost)</th><th></th></tr></thead><tbody></tbody></table></div>
     <p class="hint" id="sTot"></p>
   </div>
 </section>
@@ -137,11 +164,12 @@ select:disabled{opacity:.6}
   <div class="card">
     <div class="seg" id="per"><button data-p="today" class="on">Today</button><button data-p="week">Last 7 days</button><button data-p="month">This month</button><button data-p="last">Last month</button><button data-p="all">Since I started</button></div>
     <div class="tiles" id="tiles"></div>
-    <p class="hint">Real gain = what you sold − what those goods cost you − expenses. A sale paid in parts counts in full on the day of the sale; what is still owed shows separately. Missing goods are what a stock count found less than the book says.</p>
+    <p class="hint">Real gain = what you sold − what those goods cost you − expenses. Returned goods come off sales. A sale paid in parts counts in full on the day of the sale; what is still owed shows separately.</p>
   </div>
+  <div class="card"><h3 style="font-size:20px;margin-bottom:4px">Cash check</h3><p class="hint" style="margin-bottom:8px">Cash the book says came in, minus expenses paid from the shop's cash, against the cash handed to you. Record what you receive with “Cash handed in”.</p><div class="scroll"><table class="stack" id="cashT"></table></div></div>
+  <div class="card"><h3 style="font-size:20px;margin-bottom:4px">Missing goods (from stock counts)</h3><p class="hint" style="margin-bottom:8px">What a count found less than the book says, and who sold that product since the count before.</p><div id="miss"></div></div>
   <div class="card"><h3 style="font-size:20px;margin-bottom:8px">Day by day</h3><div class="scroll"><table id="days"></table></div></div>
   <div class="card"><h3 style="font-size:20px;margin-bottom:8px">Best sellers</h3><div id="top"></div></div>
-  <div class="card"><h3 style="font-size:20px;margin-bottom:8px">Missing goods (from stock counts)</h3><div id="miss"></div></div>
 </section>
 
 <section id="history">
@@ -150,7 +178,7 @@ select:disabled{opacity:.6}
     <div class="g2"><div><label for="hP">Period</label><select id="hP"><option value="month">This month</option><option value="lmonth">Last month</option><option value="week">This week</option><option value="lweek">Last week</option><option value="today">Today</option><option value="year">This year</option><option value="lyear">Last year</option><option value="pickm">Choose a month…</option><option value="range">Choose dates…</option><option value="all">All time</option></select></div>
       <div id="wHM" hidden><label for="hM">Which month</label><input id="hM" type="month"></div>
       <div id="wHR" hidden class="g2" style="gap:0 10px"><div><label for="hF">From</label><input id="hF" type="date"></div><div><label for="hTo">To</label><input id="hTo" type="date"></div></div></div>
-    <div class="g2"><div><label for="hQ">Search product, name or note</label><input id="hQ" placeholder="e.g. when did I buy roofing nails"></div><div><label for="hT">Type</label><select id="hT"><option value="">Every kind of entry</option><option value="sale">Sales</option><option value="payment">Part payments</option><option value="restock">Bought stock</option><option value="open">Opened bag / roll</option><option value="count">Stock counts</option><option value="expense">Expenses</option></select></div></div>
+    <div class="g2"><div><label for="hQ">Search product, name or note</label><input id="hQ" placeholder="e.g. when did I buy roofing nails"></div><div><label for="hT">Type</label><select id="hT"><option value="">Every kind of entry</option><option value="sale">Sales</option><option value="payment">Part payments</option><option value="handover">Cash handed in</option><option value="restock">Bought stock</option><option value="return">Goods returned</option><option value="count">Stock counts</option><option value="expense">Expenses</option></select></div></div>
     <div class="flex" style="margin-top:16px;justify-content:space-between"><p class="hint" id="hMore" style="margin:0;font-weight:600"></p><button class="pri" id="xls" type="button">Download Excel for this period</button></div>
     <p class="hint" id="xlsMsg" role="status"></p><div class="tiles" id="hSum" style="margin-top:8px"></div>
     <div class="scroll" style="margin-top:14px"><table class="stack" id="hTab"><thead><tr><th>When</th><th>What</th><th class="n">Qty</th><th class="n">₦</th><th>By</th><th></th></tr></thead><tbody></tbody></table></div>
@@ -176,109 +204,166 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 const pad=n=>String(n).padStart(2,'0');
 const dstr=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const today=()=>dstr(new Date());
-const naira=n=>(n<0?'−':'')+'₦'+Math.round(Math.abs(n)).toLocaleString('en-NG');
-const num=n=>(+n.toFixed(2)).toLocaleString('en-NG',{maximumFractionDigits:2});
+const naira=n=>(n<-0.5?'−':'')+'₦'+Math.round(Math.abs(n)).toLocaleString('en-NG');
+const num=n=>(+(+n).toFixed(2)).toLocaleString('en-NG',{maximumFractionDigits:2});
 const nice=d=>{const [y,m,dd]=d.split('-');return new Date(+y,+m-1,+dd).toLocaleDateString('en-NG',{weekday:'short',day:'numeric',month:'short',year:'numeric'})};
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 const writer=LS.get('sb-writer',null)||(()=>{const w='w'+uid();LS.set('sb-writer',w);return w})();
+const tStamp=date=>date===today()?Date.now():new Date(date+'T12:00').getTime();
 
 const FAM={kg:['mass',1],g:['mass',.001],lb:['mass',.45359237],m:['len',1],cm:['len',.01],yard:['len',.9144],ft:['len',.3048],inch:['len',.0254],piece:['cnt',1],pair:['cnt',2],dozen:['cnt',12],litre:['vol',1],gallon:['vol',3.785]};
 const BASES=['piece','kg','yard','m','ft','inch','pair','dozen','litre','gallon','lb','bag','roll','sheet','length','bundle','carton','packet','tin','set'];
-const parseQty=s=>{s=String(s||'').trim().toLowerCase();if(!s)return NaN;if(s==='half')return .5;let m;if(m=s.match(/^(\d+(?:\.\d+)?)\s+(\d+)\/(\d+)$/))return +m[1]+m[2]/m[3];if(m=s.match(/^(\d+)\/(\d+)$/))return m[1]/m[2];return parseFloat(s.replace(/,/g,''))};
+const ALIAS={kgs:'kg',kilo:'kg',kilos:'kg',kilogram:'kg',kilograms:'kg',pcs:'piece',pc:'piece',pieces:'piece',yards:'yard',yd:'yard',yds:'yard',pairs:'pair',sheets:'sheet',lengths:'length',bags:'bag',rolls:'roll',metre:'m',metres:'m',meter:'m',meters:'m',feet:'ft',foot:'ft',inches:'inch',litres:'litre',liter:'litre',liters:'litre',l:'litre',gallons:'gallon',lbs:'lb',pound:'lb',pounds:'lb',cartons:'carton',bundles:'bundle',packets:'packet',tins:'tin',sets:'set',dozens:'dozen'};
+const normUnit=u=>{u=String(u||'').trim().toLowerCase();return ALIAS[u]||u};
+const parseQty=s=>{s=String(s??'').trim().toLowerCase();if(!s)return NaN;if(s==='half')return .5;let m;if(m=s.match(/^(\d+(?:\.\d+)?)\s+(\d+)\/(\d+)$/))return +m[1]+m[2]/m[3];if(m=s.match(/^(\d+)\/(\d+)$/))return m[1]/m[2];return parseFloat(s.replace(/[,₦\s]/g,''))};
 const hasPack=p=>p&&p.pack&&p.packSize>0;
 const unitOpts=p=>{if(!p)return[];const o=[[p.unit,p.unit]];const f=FAM[p.unit];if(f)for(const u in FAM)if(u!==p.unit&&FAM[u][0]===f[0])o.push([u,u]);if(hasPack(p))o.push(['__pack',`${p.pack} (${num(p.packSize)} ${p.unit})`]);return o};
 const toBase=(p,q,u)=>u==='__pack'?q*p.packSize:(FAM[u]&&FAM[p.unit]&&FAM[u][0]===FAM[p.unit][0]?q*FAM[u][1]/FAM[p.unit][1]:q);
 const unitCost=p=>hasPack(p)?(+p.cost||0)/p.packSize:(+p.cost||0);
 const pl=(w,n)=>Math.abs(n)===1||['kg','g','lb','m','cm','ft'].includes(w)?w:/(s|x|ch|sh)$/.test(w)?w+'es':w+'s';
 const fmtStock=(p,q)=>{if(!p)return num(q);if(hasPack(p)&&p.packSize>1&&q>=0){const full=Math.floor(q/p.packSize+1e-9),rem=q-full*p.packSize,s=[];if(full>0)s.push(`${full} ${pl(p.pack,full)}`);if(rem>0.001||!s.length)s.push(`${num(rem)} ${pl(p.unit,rem)}`);return s.join(' + ')}return `${num(q)} ${pl(p.unit,q)}`};
+const linesOf=it=>it.lines||(it.pid?[{pid:it.pid,pname:it.pname,qty:it.qty,uq:it.uq,unit:it.unit,amt:it.amt,cost:it.cost}]:[]);
+const PM={cash:'Cash',transfer:'Transfer'};
+const CATS=['Transport / delivery','Loading / labour','Food / feeding','Rent','Fuel / electricity / NEPA','Salary','Repairs','Levy / tax'];
 
 /* ---------- store: shared db when available, else this device ---------- */
 const S={products:new Map(),days:new Map(),mode:'loading'};
 let db=null, render=()=>{};
-const SEED={"base":"2026-12-07","products":{"cement":{"id":"cement","name":"Cement (Dangote) 50kg","cat":"","unit":"bag","pack":"","packSize":0,"cost":9500,"price":10500,"packPrice":0,"low":15,"start":80},"n3":{"id":"n3","name":"Nails 3 inch","cat":"","unit":"kg","pack":"bag","packSize":50,"cost":60000,"price":1500,"packPrice":70000,"low":20,"start":150},"n2":{"id":"n2","name":"Nails 2 inch","cat":"","unit":"kg","pack":"bag","packSize":50,"cost":62000,"price":1550,"packPrice":72000,"low":20,"start":100},"net":{"id":"net","name":"Mosquito net (white)","cat":"","unit":"yard","pack":"roll","packSize":100,"cost":50000,"price":700,"packPrice":65000,"low":40,"start":300},"cut":{"id":"cut","name":"Cutlass","cat":"","unit":"piece","pack":"carton","packSize":12,"cost":36000,"price":4000,"packPrice":45000,"low":12,"start":36},"wire":{"id":"wire","name":"Binding wire","cat":"","unit":"kg","pack":"roll","packSize":20,"cost":28000,"price":1700,"packPrice":32000,"low":10,"start":60},"sheet":{"id":"sheet","name":"Roofing sheet (long span)","cat":"","unit":"sheet","pack":"","packSize":0,"cost":6500,"price":7500,"packPrice":0,"low":20,"start":120},"hinge":{"id":"hinge","name":"Door hinges 4 inch","cat":"","unit":"pair","pack":"box","packSize":12,"cost":9600,"price":1200,"packPrice":13000,"low":12,"start":72},"shovel":{"id":"shovel","name":"Shovel","cat":"","unit":"piece","pack":"","packSize":0,"cost":4500,"price":5500,"packPrice":0,"low":4,"start":15},"pvc":{"id":"pvc","name":"PVC pipe 1/2 inch","cat":"","unit":"length","pack":"bundle","packSize":10,"cost":18000,"price":2300,"packPrice":21000,"low":10,"start":60}},"days":{"2026-11-27_demo":{"date":"2026-11-27","writer":"demo","items":[{"type":"sale","pid":"n2","pname":"Nails 2 inch","qty":5,"uq":5,"unit":"kg","amt":7750,"cost":6200.0,"by":"Blessing","note":"","id":"demo1","date":"2026-11-27","t":1795770420000,"pay":"transfer"},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":1.81436948,"uq":4,"unit":"lb","amt":2720.0,"cost":2177.24,"by":"Blessing","note":"","id":"demo2","date":"2026-11-27","t":1795774440000,"pay":"transfer"},{"type":"sale","pid":"wire","pname":"Binding wire","qty":0.5,"uq":0.5,"unit":"kg","amt":850.0,"cost":700.0,"by":"Blessing","note":"","id":"demo3","date":"2026-11-27","t":1795778460000,"pay":"cash"},{"type":"sale","pid":"shovel","pname":"Shovel","qty":1,"uq":1,"unit":"piece","amt":5500,"cost":4500,"by":"Blessing","note":"","id":"demo4","date":"2026-11-27","t":1795782480000,"pay":"cash"},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":5,"uq":5,"unit":"kg","amt":7500,"cost":6000.0,"by":"Mary","note":"","id":"demo5","date":"2026-11-27","t":1795786500000,"pay":"cash"},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":2,"uq":2,"unit":"kg","amt":3000,"cost":2400.0,"by":"Blessing","note":"","id":"demo6","date":"2026-11-27","t":1795790520000,"pay":"cash"}]},"2026-11-28_demo":{"date":"2026-11-28","writer":"demo","items":[{"type":"sale","pid":"sheet","pname":"Roofing sheet (long span)","qty":1,"uq":1,"unit":"sheet","amt":7500,"cost":6500,"by":"Blessing","note":"","id":"demo7","date":"2026-11-28","t":1795880940000,"pay":"transfer"},{"type":"sale","pid":"net","pname":"Mosquito net (white)","qty":0.5,"uq":0.5,"unit":"yard","amt":350.0,"cost":250.0,"by":"Blessing","note":"","id":"demo8","date":"2026-11-28","t":1795884960000,"pay":"cash"},{"type":"sale","pid":"pvc","pname":"PVC pipe 1/2 inch","qty":5,"uq":5,"unit":"length","amt":11500,"cost":9000.0,"by":"Blessing","note":"","id":"demo9","date":"2026-11-28","t":1795852980000,"pay":"cash"},{"type":"sale","pid":"net","pname":"Mosquito net (white)","qty":1,"uq":1,"unit":"yard","amt":700,"cost":500.0,"by":"Blessing","note":"","id":"demo10","date":"2026-11-28","t":1795857000000,"pay":"cash"},{"type":"sale","pid":"cut","pname":"Cutlass","qty":5,"uq":5,"unit":"piece","amt":20000,"cost":15000.0,"by":"Blessing","note":"","id":"demo11","date":"2026-11-28","t":1795861020000,"pay":"transfer"},{"type":"sale","pid":"shovel","pname":"Shovel","qty":1,"uq":1,"unit":"piece","amt":5500,"cost":4500,"by":"Mary","note":"","id":"demo12","date":"2026-11-28","t":1795865040000,"pay":"cash"},{"type":"sale","pid":"shovel","pname":"Shovel","qty":1,"uq":1,"unit":"piece","amt":5500,"cost":4500,"by":"Blessing","note":"","id":"demo13","date":"2026-11-28","t":1795869060000,"pay":"cash"},{"type":"sale","pid":"pvc","pname":"PVC pipe 1/2 inch","qty":2,"uq":2,"unit":"length","amt":4600,"cost":3600.0,"by":"Mary","note":"","id":"demo14","date":"2026-11-28","t":1795873080000,"pay":"cash"},{"type":"expense","cat":"Transport / delivery","amt":5000,"by":"Madam","note":"","id":"demo15","date":"2026-11-28","t":1795877100000},{"type":"sale","pid":"cut","pname":"Cutlass","qty":12,"uq":1,"unit":"carton","amt":45000,"cost":36000.0,"by":"Blessing","note":"","pay":"credit","cust":"Chief Ade","phone":"","paid":15000,"paidBy":"cash","id":"demo61","date":"2026-11-28","t":1795878420000}]},"2026-11-30_demo":{"date":"2026-11-30","writer":"demo","items":[{"type":"sale","pid":"pvc","pname":"PVC pipe 1/2 inch","qty":1,"uq":1,"unit":"length","amt":2300,"cost":1800.0,"by":"Blessing","note":"","id":"demo16","date":"2026-11-30","t":1796053920000,"pay":"transfer"},{"type":"sale","pid":"hinge","pname":"Door hinges 4 inch","qty":5,"uq":5,"unit":"pair","amt":6000,"cost":4000.0,"by":"Mary","note":"","id":"demo17","date":"2026-11-30","t":1796057940000,"pay":"cash"},{"type":"sale","pid":"hinge","pname":"Door hinges 4 inch","qty":5,"uq":5,"unit":"pair","amt":6000,"cost":4000.0,"by":"Mary","note":"","id":"demo18","date":"2026-11-30","t":1796025960000,"pay":"transfer"},{"type":"sale","pid":"cut","pname":"Cutlass","qty":2,"uq":2,"unit":"piece","amt":8000,"cost":6000.0,"by":"Blessing","note":"","id":"demo19","date":"2026-11-30","t":1796029980000,"pay":"cash"}]},"2026-12-01_demo":{"date":"2026-12-01","writer":"demo","items":[{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":0.5,"uq":0.5,"unit":"kg","amt":750.0,"cost":600.0,"by":"Mary","note":"","id":"demo20","date":"2026-12-01","t":1796120400000,"pay":"cash"},{"type":"sale","pid":"shovel","pname":"Shovel","qty":2,"uq":2,"unit":"piece","amt":11000,"cost":9000,"by":"Mary","note":"","id":"demo21","date":"2026-12-01","t":1796124420000,"pay":"transfer"},{"type":"sale","pid":"hinge","pname":"Door hinges 4 inch","qty":3,"uq":3,"unit":"pair","amt":3600,"cost":2400.0,"by":"Blessing","note":"","id":"demo22","date":"2026-12-01","t":1796128440000,"pay":"cash"},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":0.5,"uq":0.5,"unit":"kg","amt":750.0,"cost":600.0,"by":"Mary","note":"","id":"demo23","date":"2026-12-01","t":1796132460000,"pay":"cash"},{"type":"sale","pid":"n2","pname":"Nails 2 inch","qty":1.81436948,"uq":4,"unit":"lb","amt":2810.0,"cost":2249.82,"by":"Mary","note":"","id":"demo24","date":"2026-12-01","t":1796136480000,"pay":"cash"},{"type":"restock","pid":"cement","pname":"Cement (Dangote) 50kg","qty":40,"uq":40,"unit":"bag","amt":380000,"by":"Madam","note":"From Alhaji supplier, Ojo","id":"demo54","date":"2026-12-01","t":1796113080000}]},"2026-12-02_demo":{"date":"2026-12-02","writer":"demo","items":[{"type":"sale","pid":"hinge","pname":"Door hinges 4 inch","qty":5,"uq":5,"unit":"pair","amt":6000,"cost":4000.0,"by":"Blessing","note":"","id":"demo25","date":"2026-12-02","t":1796226900000,"pay":"transfer"},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":1.81436948,"uq":4,"unit":"lb","amt":2720.0,"cost":2177.24,"by":"Mary","note":"","id":"demo26","date":"2026-12-02","t":1796227320000,"pay":"transfer"},{"type":"sale","pid":"wire","pname":"Binding wire","qty":3,"uq":3,"unit":"kg","amt":5100,"cost":4200.0,"by":"Mary","note":"","id":"demo27","date":"2026-12-02","t":1796198940000,"pay":"cash"},{"type":"sale","pid":"pvc","pname":"PVC pipe 1/2 inch","qty":5,"uq":5,"unit":"length","amt":11500,"cost":9000.0,"by":"Blessing","note":"","id":"demo28","date":"2026-12-02","t":1796202960000,"pay":"cash"},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":3,"uq":3,"unit":"kg","amt":4500,"cost":3600.0,"by":"Mary","note":"","id":"demo29","date":"2026-12-02","t":1796206980000,"pay":"cash"},{"type":"expense","cat":"Loading / labour","amt":5000,"by":"Madam","note":"","id":"demo30","date":"2026-12-02","t":1796211000000},{"type":"payment","cust":"Chief Ade","amt":30000,"method":"transfer","by":"Madam","note":"","id":"demo62","date":"2026-12-02","t":1796228040000}]},"2026-12-03_demo":{"date":"2026-12-03","writer":"demo","items":[{"type":"sale","pid":"cement","pname":"Cement (Dangote) 50kg","qty":3,"uq":3,"unit":"bag","amt":31500,"cost":28500,"by":"Mary","note":"","id":"demo31","date":"2026-12-03","t":1796301420000,"pay":"transfer"},{"type":"sale","pid":"cut","pname":"Cutlass","qty":5,"uq":5,"unit":"piece","amt":20000,"cost":15000.0,"by":"Mary","note":"","id":"demo32","date":"2026-12-03","t":1796305440000,"pay":"cash"},{"type":"sale","pid":"cement","pname":"Cement (Dangote) 50kg","qty":5,"uq":5,"unit":"bag","amt":52500,"cost":47500,"by":"Mary","note":"","id":"demo33","date":"2026-12-03","t":1796309460000,"pay":"transfer"},{"type":"sale","pid":"n2","pname":"Nails 2 inch","qty":0.5,"uq":0.5,"unit":"kg","amt":780.0,"cost":620.0,"by":"Blessing","note":"","id":"demo34","date":"2026-12-03","t":1796313480000,"pay":"cash"},{"type":"payment","cust":"Mr. Okafor (contractor)","amt":20000,"method":"cash","by":"Mary","note":"","id":"demo58","date":"2026-12-03","t":1796301960000}]},"2026-12-04_demo":{"date":"2026-12-04","writer":"demo","items":[{"type":"sale","pid":"cement","pname":"Cement (Dangote) 50kg","qty":2,"uq":2,"unit":"bag","amt":21000,"cost":19000,"by":"Mary","note":"","id":"demo35","date":"2026-12-04","t":1796400300000,"pay":"cash"},{"type":"sale","pid":"n2","pname":"Nails 2 inch","qty":0.90718474,"uq":2,"unit":"lb","amt":1410.0,"cost":1124.91,"by":"Blessing","note":"","id":"demo36","date":"2026-12-04","t":1796371920000,"pay":"transfer"},{"type":"sale","pid":"sheet","pname":"Roofing sheet (long span)","qty":5,"uq":5,"unit":"sheet","amt":37500,"cost":32500,"by":"Mary","note":"","id":"demo37","date":"2026-12-04","t":1796375940000,"pay":"transfer"},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":2,"uq":2,"unit":"kg","amt":3000,"cost":2400.0,"by":"Mary","note":"","id":"demo38","date":"2026-12-04","t":1796379960000,"pay":"transfer"},{"type":"sale","pid":"sheet","pname":"Roofing sheet (long span)","qty":10,"uq":10,"unit":"sheet","amt":75000,"cost":65000,"by":"Mary","note":"","id":"demo39","date":"2026-12-04","t":1796383980000,"pay":"transfer"},{"type":"sale","pid":"n2","pname":"Nails 2 inch","qty":1.81436948,"uq":4,"unit":"lb","amt":2810.0,"cost":2249.82,"by":"Mary","note":"","id":"demo40","date":"2026-12-04","t":1796388000000,"pay":"cash"},{"type":"sale","pid":"shovel","pname":"Shovel","qty":2,"uq":2,"unit":"piece","amt":11000,"cost":9000,"by":"Mary","note":"","id":"demo41","date":"2026-12-04","t":1796392020000,"pay":"cash"},{"type":"expense","cat":"Fuel / electricity / NEPA","amt":15000,"by":"Madam","note":"Generator fuel","id":"demo55","date":"2026-12-04","t":1796376300000},{"type":"note","text":"SAMPLE DATA for the demo. Mr. Bayo wants 20 bags of cement on Friday. Ask supplier about 4 inch nails price.","by":"Madam","id":"demo56","date":"2026-12-04","t":1796380320000},{"type":"sale","pid":"cement","pname":"Cement (Dangote) 50kg","qty":3,"uq":3,"unit":"bag","amt":31500,"cost":28500,"by":"Blessing","note":"","pay":"credit","cust":"Mama Tunde","phone":"","paid":10000,"paidBy":"cash","id":"demo60","date":"2026-12-04","t":1796392800000}]},"2026-12-05_demo":{"date":"2026-12-05","writer":"demo","items":[{"type":"sale","pid":"sheet","pname":"Roofing sheet (long span)","qty":2,"uq":2,"unit":"sheet","amt":15000,"cost":13000,"by":"Blessing","note":"","id":"demo42","date":"2026-12-05","t":1796482440000,"pay":"cash"},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":2,"uq":2,"unit":"kg","amt":3000,"cost":2400.0,"by":"Blessing","note":"","id":"demo43","date":"2026-12-05","t":1796482860000,"pay":"cash"},{"type":"sale","pid":"net","pname":"Mosquito net (white)","qty":2,"uq":2,"unit":"yard","amt":1400,"cost":1000.0,"by":"Blessing","note":"","id":"demo44","date":"2026-12-05","t":1796486880000,"pay":"cash"},{"type":"sale","pid":"hinge","pname":"Door hinges 4 inch","qty":2,"uq":2,"unit":"pair","amt":2400,"cost":1600.0,"by":"Mary","note":"","id":"demo45","date":"2026-12-05","t":1796458500000,"pay":"cash"},{"type":"sale","pid":"cut","pname":"Cutlass","qty":1,"uq":1,"unit":"piece","amt":4000,"cost":3000.0,"by":"Blessing","note":"","id":"demo46","date":"2026-12-05","t":1796462520000,"pay":"transfer"},{"type":"sale","pid":"sheet","pname":"Roofing sheet (long span)","qty":10,"uq":10,"unit":"sheet","amt":75000,"cost":65000,"by":"Mary","note":"","id":"demo47","date":"2026-12-05","t":1796466540000,"pay":"cash"},{"type":"expense","cat":"Loading / labour","amt":5000,"by":"Madam","note":"","id":"demo48","date":"2026-12-05","t":1796470560000},{"type":"count","pid":"n3","pname":"Nails 3 inch","qty":126.87,"uq":126.87,"unit":"kg","expected":131.37126103999998,"by":"Madam","note":"Evening shelf check","id":"demo63","date":"2026-12-05","t":1796493600000}]},"2026-12-07_demo":{"date":"2026-12-07","writer":"demo","items":[{"type":"sale","pid":"wire","pname":"Binding wire","qty":2,"uq":2,"unit":"kg","amt":3400,"cost":2800.0,"by":"Blessing","note":"","id":"demo49","date":"2026-12-07","t":1796647380000,"pay":"transfer"},{"type":"sale","pid":"hinge","pname":"Door hinges 4 inch","qty":5,"uq":5,"unit":"pair","amt":6000,"cost":4000.0,"by":"Mary","note":"","id":"demo50","date":"2026-12-07","t":1796651400000,"pay":"cash"},{"type":"sale","pid":"sheet","pname":"Roofing sheet (long span)","qty":5,"uq":5,"unit":"sheet","amt":37500,"cost":32500,"by":"Blessing","note":"","id":"demo51","date":"2026-12-07","t":1796655420000,"pay":"cash"}]},"2026-11-29_demo":{"date":"2026-11-29","writer":"demo","items":[{"type":"open","pid":"n3","pname":"Nails 3 inch","qty":0,"by":"Blessing","note":"","id":"demo52","date":"2026-11-29","t":1795964640000},{"type":"open","pid":"net","pname":"Mosquito net (white)","qty":0,"by":"Mary","note":"","id":"demo53","date":"2026-11-29","t":1795968660000},{"type":"sale","pid":"sheet","pname":"Roofing sheet (long span)","qty":10,"uq":10,"unit":"sheet","amt":75000,"cost":65000,"by":"Blessing","note":"","pay":"credit","cust":"Mr. Okafor (contractor)","phone":"0803 000 0000","paid":30000,"paidBy":"transfer","id":"demo57","date":"2026-11-29","t":1795952340000}]},"2026-12-06_demo":{"date":"2026-12-06","writer":"demo","items":[{"type":"payment","cust":"Mr. Okafor (contractor)","amt":10000,"method":"transfer","by":"Mary","note":"","id":"demo59","date":"2026-12-06","t":1796565180000}]}}};
+const SEED={"base":"2026-12-07","products":{"cement":{"id":"cement","name":"Cement (Dangote) 50kg","cat":"","unit":"bag","pack":"","packSize":0,"cost":9500,"price":10500,"packPrice":0,"low":15,"start":80},"n3":{"id":"n3","name":"Nails 3 inch","cat":"","unit":"kg","pack":"bag","packSize":50,"cost":60000,"price":1500,"packPrice":70000,"low":20,"start":150},"n2":{"id":"n2","name":"Nails 2 inch","cat":"","unit":"kg","pack":"bag","packSize":50,"cost":62000,"price":1550,"packPrice":72000,"low":20,"start":100},"net":{"id":"net","name":"Mosquito net (white)","cat":"","unit":"yard","pack":"roll","packSize":100,"cost":50000,"price":700,"packPrice":65000,"low":40,"start":300},"cut":{"id":"cut","name":"Cutlass","cat":"","unit":"piece","pack":"carton","packSize":12,"cost":36000,"price":4000,"packPrice":45000,"low":12,"start":36},"wire":{"id":"wire","name":"Binding wire","cat":"","unit":"kg","pack":"roll","packSize":20,"cost":28000,"price":1700,"packPrice":32000,"low":10,"start":60},"sheet":{"id":"sheet","name":"Roofing sheet (long span)","cat":"","unit":"sheet","pack":"","packSize":0,"cost":6500,"price":7500,"packPrice":0,"low":20,"start":120},"hinge":{"id":"hinge","name":"Door hinges 4 inch","cat":"","unit":"pair","pack":"box","packSize":12,"cost":9600,"price":1200,"packPrice":13000,"low":12,"start":72},"shovel":{"id":"shovel","name":"Shovel","cat":"","unit":"piece","pack":"","packSize":0,"cost":4500,"price":5500,"packPrice":0,"low":4,"start":15},"pvc":{"id":"pvc","name":"PVC pipe 1/2 inch","cat":"","unit":"length","pack":"bundle","packSize":10,"cost":18000,"price":2300,"packPrice":21000,"low":10,"start":60}},"days":{"2026-11-27_demo":{"date":"2026-11-27","writer":"demo","items":[{"type":"sale","pid":"n2","pname":"Nails 2 inch","qty":5,"uq":5,"unit":"kg","amt":7750,"cost":6200.0,"by":"Blessing","note":"","id":"demo1","date":"2026-11-27","t":1795770420000,"pay":"transfer"},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":1.81436948,"uq":4,"unit":"lb","amt":2720.0,"cost":2177.24,"by":"Blessing","note":"","id":"demo2","date":"2026-11-27","t":1795774440000,"pay":"transfer"},{"type":"sale","pid":"wire","pname":"Binding wire","qty":0.5,"uq":0.5,"unit":"kg","amt":850.0,"cost":700.0,"by":"Blessing","note":"","id":"demo3","date":"2026-11-27","t":1795778460000,"pay":"cash"},{"type":"sale","pid":"shovel","pname":"Shovel","qty":1,"uq":1,"unit":"piece","amt":5500,"cost":4500,"by":"Blessing","note":"","id":"demo4","date":"2026-11-27","t":1795782480000,"pay":"cash"},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":5,"uq":5,"unit":"kg","amt":7500,"cost":6000.0,"by":"Mary","note":"","id":"demo5","date":"2026-11-27","t":1795786500000,"pay":"cash"},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":2,"uq":2,"unit":"kg","amt":3000,"cost":2400.0,"by":"Blessing","note":"","id":"demo6","date":"2026-11-27","t":1795790520000,"pay":"cash"},{"id":"demoh2026-11-27","date":"2026-11-27","t":1795804200000,"type":"handover","amt":16850.0,"by":"Blessing","note":""}]},"2026-11-28_demo":{"date":"2026-11-28","writer":"demo","items":[{"type":"sale","pid":"sheet","pname":"Roofing sheet (long span)","qty":1,"uq":1,"unit":"sheet","amt":7500,"cost":6500,"by":"Blessing","note":"","id":"demo7","date":"2026-11-28","t":1795880940000,"pay":"transfer"},{"type":"sale","pid":"net","pname":"Mosquito net (white)","qty":0.5,"uq":0.5,"unit":"yard","amt":350.0,"cost":250.0,"by":"Blessing","note":"","id":"demo8","date":"2026-11-28","t":1795884960000,"pay":"cash"},{"type":"sale","pid":"pvc","pname":"PVC pipe 1/2 inch","qty":5,"uq":5,"unit":"length","amt":11500,"cost":9000.0,"by":"Blessing","note":"","id":"demo9","date":"2026-11-28","t":1795852980000,"pay":"cash"},{"type":"sale","pid":"net","pname":"Mosquito net (white)","qty":1,"uq":1,"unit":"yard","amt":700,"cost":500.0,"by":"Blessing","note":"","id":"demo10","date":"2026-11-28","t":1795857000000,"pay":"cash"},{"type":"sale","pid":"cut","pname":"Cutlass","qty":5,"uq":5,"unit":"piece","amt":20000,"cost":15000.0,"by":"Blessing","note":"","id":"demo11","date":"2026-11-28","t":1795861020000,"pay":"transfer"},{"type":"sale","pid":"shovel","pname":"Shovel","qty":1,"uq":1,"unit":"piece","amt":5500,"cost":4500,"by":"Mary","note":"","id":"demo12","date":"2026-11-28","t":1795865040000,"pay":"cash"},{"type":"sale","pid":"shovel","pname":"Shovel","qty":1,"uq":1,"unit":"piece","amt":5500,"cost":4500,"by":"Blessing","note":"","id":"demo13","date":"2026-11-28","t":1795869060000,"pay":"cash"},{"type":"sale","pid":"pvc","pname":"PVC pipe 1/2 inch","qty":2,"uq":2,"unit":"length","amt":4600,"cost":3600.0,"by":"Mary","note":"","id":"demo14","date":"2026-11-28","t":1795873080000,"pay":"cash"},{"type":"expense","cat":"Transport / delivery","amt":5000,"by":"Madam","note":"","drawer":true,"id":"demo15","date":"2026-11-28","t":1795877100000},{"type":"sale","pid":"cut","pname":"Cutlass","qty":12,"uq":1,"unit":"carton","amt":45000,"cost":36000.0,"by":"Blessing","note":"","pay":"credit","cust":"Chief Ade","phone":"","paid":15000,"paidBy":"cash","id":"demo59","date":"2026-11-28","t":1795873980000},{"id":"demoh2026-11-28","date":"2026-11-28","t":1795890600000,"type":"handover","amt":38150.0,"by":"Mary","note":""}]},"2026-11-30_demo":{"date":"2026-11-30","writer":"demo","items":[{"type":"sale","pid":"pvc","pname":"PVC pipe 1/2 inch","qty":1,"uq":1,"unit":"length","amt":2300,"cost":1800.0,"by":"Blessing","note":"","id":"demo16","date":"2026-11-30","t":1796053920000,"pay":"transfer"},{"type":"sale","pid":"hinge","pname":"Door hinges 4 inch","qty":5,"uq":5,"unit":"pair","amt":6000,"cost":4000.0,"by":"Mary","note":"","id":"demo17","date":"2026-11-30","t":1796057940000,"pay":"cash"},{"type":"sale","pid":"hinge","pname":"Door hinges 4 inch","qty":5,"uq":5,"unit":"pair","amt":6000,"cost":4000.0,"by":"Mary","note":"","id":"demo18","date":"2026-11-30","t":1796025960000,"pay":"transfer"},{"type":"sale","pid":"cut","pname":"Cutlass","qty":2,"uq":2,"unit":"piece","amt":8000,"cost":6000.0,"by":"Blessing","note":"","id":"demo19","date":"2026-11-30","t":1796029980000,"pay":"cash"},{"id":"demoh2026-11-30","date":"2026-11-30","t":1796063400000,"type":"handover","amt":14000,"by":"Mary","note":""}]},"2026-12-01_demo":{"date":"2026-12-01","writer":"demo","items":[{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":0.5,"uq":0.5,"unit":"kg","amt":750.0,"cost":600.0,"by":"Mary","note":"","id":"demo20","date":"2026-12-01","t":1796120400000,"pay":"cash"},{"type":"sale","pid":"shovel","pname":"Shovel","qty":2,"uq":2,"unit":"piece","amt":11000,"cost":9000,"by":"Mary","note":"","id":"demo21","date":"2026-12-01","t":1796124420000,"pay":"transfer"},{"type":"sale","pid":"hinge","pname":"Door hinges 4 inch","qty":3,"uq":3,"unit":"pair","amt":3600,"cost":2400.0,"by":"Blessing","note":"","id":"demo22","date":"2026-12-01","t":1796128440000,"pay":"cash"},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":0.5,"uq":0.5,"unit":"kg","amt":750.0,"cost":600.0,"by":"Mary","note":"","id":"demo23","date":"2026-12-01","t":1796132460000,"pay":"cash"},{"type":"sale","pid":"n2","pname":"Nails 2 inch","qty":1.81436948,"uq":4,"unit":"lb","amt":2810.0,"cost":2249.82,"by":"Mary","note":"","id":"demo24","date":"2026-12-01","t":1796136480000,"pay":"cash"},{"type":"restock","pid":"cement","pname":"Cement (Dangote) 50kg","qty":40,"uq":40,"unit":"bag","amt":380000,"by":"Madam","note":"From Alhaji supplier, Ojo","id":"demo52","date":"2026-12-01","t":1796137440000},{"id":"demoh2026-12-01","date":"2026-12-01","t":1796149800000,"type":"handover","amt":7910.0,"by":"Blessing","note":""}]},"2026-12-02_demo":{"date":"2026-12-02","writer":"demo","items":[{"type":"sale","pid":"hinge","pname":"Door hinges 4 inch","qty":5,"uq":5,"unit":"pair","amt":6000,"cost":4000.0,"by":"Blessing","note":"","id":"demo25","date":"2026-12-02","t":1796226900000,"pay":"transfer"},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":1.81436948,"uq":4,"unit":"lb","amt":2720.0,"cost":2177.24,"by":"Mary","note":"","id":"demo26","date":"2026-12-02","t":1796227320000,"pay":"transfer"},{"type":"sale","pid":"wire","pname":"Binding wire","qty":3,"uq":3,"unit":"kg","amt":5100,"cost":4200.0,"by":"Mary","note":"","id":"demo27","date":"2026-12-02","t":1796198940000,"pay":"cash"},{"type":"sale","pid":"pvc","pname":"PVC pipe 1/2 inch","qty":5,"uq":5,"unit":"length","amt":11500,"cost":9000.0,"by":"Blessing","note":"","id":"demo28","date":"2026-12-02","t":1796202960000,"pay":"cash"},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":3,"uq":3,"unit":"kg","amt":4500,"cost":3600.0,"by":"Mary","note":"","id":"demo29","date":"2026-12-02","t":1796206980000,"pay":"cash"},{"type":"expense","cat":"Loading / labour","amt":5000,"by":"Madam","note":"","drawer":true,"id":"demo30","date":"2026-12-02","t":1796211000000},{"type":"payment","cust":"Chief Ade","amt":30000,"method":"transfer","by":"Madam","note":"","id":"demo60","date":"2026-12-02","t":1796220000000},{"id":"demoh2026-12-02","date":"2026-12-02","t":1796236200000,"type":"handover","amt":16100,"by":"Mary","note":""}]},"2026-12-03_demo":{"date":"2026-12-03","writer":"demo","items":[{"type":"sale","pid":"cement","pname":"Cement (Dangote) 50kg","qty":3,"uq":3,"unit":"bag","amt":31500,"cost":28500,"by":"Mary","note":"","id":"demo31","date":"2026-12-03","t":1796301420000,"pay":"transfer"},{"type":"sale","pid":"cut","pname":"Cutlass","qty":5,"uq":5,"unit":"piece","amt":20000,"cost":15000.0,"by":"Mary","note":"","id":"demo32","date":"2026-12-03","t":1796305440000,"pay":"cash"},{"type":"sale","pid":"cement","pname":"Cement (Dangote) 50kg","qty":5,"uq":5,"unit":"bag","amt":52500,"cost":47500,"by":"Mary","note":"","id":"demo33","date":"2026-12-03","t":1796309460000,"pay":"transfer"},{"type":"sale","pid":"n2","pname":"Nails 2 inch","qty":0.5,"uq":0.5,"unit":"kg","amt":780.0,"cost":620.0,"by":"Blessing","note":"","id":"demo34","date":"2026-12-03","t":1796313480000,"pay":"cash"},{"type":"payment","cust":"Mr. Okafor (contractor)","amt":20000,"method":"cash","by":"Mary","note":"","id":"demo56","date":"2026-12-03","t":1796293920000},{"type":"return","pid":"hinge","pname":"Door hinges 4 inch","qty":2,"uq":1,"unit":"pair","amt":1200,"cost":1600.0,"method":"cash","by":"Blessing","note":"Wrong size","id":"demo62","date":"2026-12-03","t":1796314440000},{"id":"demoh2026-12-03","date":"2026-12-03","t":1796322600000,"type":"handover","amt":39580.0,"by":"Blessing","note":""}]},"2026-12-04_demo":{"date":"2026-12-04","writer":"demo","items":[{"type":"sale","pid":"cement","pname":"Cement (Dangote) 50kg","qty":2,"uq":2,"unit":"bag","amt":21000,"cost":19000,"by":"Mary","note":"","id":"demo35","date":"2026-12-04","t":1796400300000,"pay":"cash"},{"type":"sale","pid":"n2","pname":"Nails 2 inch","qty":0.90718474,"uq":2,"unit":"lb","amt":1410.0,"cost":1124.91,"by":"Blessing","note":"","id":"demo36","date":"2026-12-04","t":1796371920000,"pay":"transfer"},{"type":"sale","pid":"sheet","pname":"Roofing sheet (long span)","qty":5,"uq":5,"unit":"sheet","amt":37500,"cost":32500,"by":"Mary","note":"","id":"demo37","date":"2026-12-04","t":1796375940000,"pay":"transfer"},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":2,"uq":2,"unit":"kg","amt":3000,"cost":2400.0,"by":"Mary","note":"","id":"demo38","date":"2026-12-04","t":1796379960000,"pay":"transfer"},{"type":"sale","pid":"sheet","pname":"Roofing sheet (long span)","qty":10,"uq":10,"unit":"sheet","amt":75000,"cost":65000,"by":"Mary","note":"","id":"demo39","date":"2026-12-04","t":1796383980000,"pay":"transfer"},{"type":"sale","pid":"n2","pname":"Nails 2 inch","qty":1.81436948,"uq":4,"unit":"lb","amt":2810.0,"cost":2249.82,"by":"Mary","note":"","id":"demo40","date":"2026-12-04","t":1796388000000,"pay":"cash"},{"type":"sale","pid":"shovel","pname":"Shovel","qty":2,"uq":2,"unit":"piece","amt":11000,"cost":9000,"by":"Mary","note":"","id":"demo41","date":"2026-12-04","t":1796392020000,"pay":"cash"},{"type":"expense","cat":"Fuel / electricity / NEPA","amt":15000,"by":"Madam","note":"Generator fuel","id":"demo53","date":"2026-12-04","t":1796400660000},{"type":"note","text":"SAMPLE DATA for the demo. Mr. Bayo wants 20 bags of cement on Friday. Ask supplier about 4 inch nails price.","by":"Madam","id":"demo54","date":"2026-12-04","t":1796372280000},{"type":"sale","pid":"cement","pname":"Cement (Dangote) 50kg","qty":3,"uq":3,"unit":"bag","amt":31500,"cost":28500,"by":"Blessing","note":"","pay":"credit","cust":"Mama Tunde","phone":"","paid":10000,"paidBy":"cash","id":"demo58","date":"2026-12-04","t":1796388360000},{"id":"demoh2026-12-04","date":"2026-12-04","t":1796409000000,"type":"handover","amt":41810.0,"by":"Mary","note":""}]},"2026-12-05_demo":{"date":"2026-12-05","writer":"demo","items":[{"type":"sale","pid":"sheet","pname":"Roofing sheet (long span)","qty":2,"uq":2,"unit":"sheet","amt":15000,"cost":13000,"by":"Blessing","note":"","id":"demo42","date":"2026-12-05","t":1796482440000,"pay":"cash"},{"type":"sale","pid":"n3","pname":"Nails 3 inch","qty":2,"uq":2,"unit":"kg","amt":3000,"cost":2400.0,"by":"Blessing","note":"","id":"demo43","date":"2026-12-05","t":1796482860000,"pay":"cash"},{"type":"sale","pid":"net","pname":"Mosquito net (white)","qty":2,"uq":2,"unit":"yard","amt":1400,"cost":1000.0,"by":"Blessing","note":"","id":"demo44","date":"2026-12-05","t":1796486880000,"pay":"cash"},{"type":"sale","pid":"hinge","pname":"Door hinges 4 inch","qty":2,"uq":2,"unit":"pair","amt":2400,"cost":1600.0,"by":"Mary","note":"","id":"demo45","date":"2026-12-05","t":1796458500000,"pay":"cash"},{"type":"sale","pid":"cut","pname":"Cutlass","qty":1,"uq":1,"unit":"piece","amt":4000,"cost":3000.0,"by":"Blessing","note":"","id":"demo46","date":"2026-12-05","t":1796462520000,"pay":"transfer"},{"type":"sale","pid":"sheet","pname":"Roofing sheet (long span)","qty":10,"uq":10,"unit":"sheet","amt":75000,"cost":65000,"by":"Mary","note":"","id":"demo47","date":"2026-12-05","t":1796466540000,"pay":"cash"},{"type":"expense","cat":"Loading / labour","amt":5000,"by":"Madam","note":"","drawer":true,"id":"demo48","date":"2026-12-05","t":1796470560000},{"id":"demoh2026-12-05","date":"2026-12-05","t":1796495400000,"type":"handover","amt":91800,"by":"Blessing","note":""},{"type":"count","pid":"n3","pname":"Nails 3 inch","qty":126.87,"uq":126.87,"unit":"kg","expected":131.37126103999998,"by":"Madam","note":"Full count","id":"demo63","date":"2026-12-05","t":1796493600000},{"type":"count","pid":"net","pname":"Mosquito net (white)","qty":296.5,"uq":296.5,"unit":"yard","expected":296.5,"by":"Madam","note":"Full count","id":"demo64","date":"2026-12-05","t":1796493660000}]},"2026-12-07_demo":{"date":"2026-12-07","writer":"demo","items":[{"type":"sale","pid":"wire","pname":"Binding wire","qty":2,"uq":2,"unit":"kg","amt":3400,"cost":2800.0,"by":"Blessing","note":"","id":"demo49","date":"2026-12-07","t":1796647380000,"pay":"transfer"},{"type":"sale","pid":"hinge","pname":"Door hinges 4 inch","qty":5,"uq":5,"unit":"pair","amt":6000,"cost":4000.0,"by":"Mary","note":"","id":"demo50","date":"2026-12-07","t":1796651400000,"pay":"cash"},{"type":"sale","pid":"sheet","pname":"Roofing sheet (long span)","qty":5,"uq":5,"unit":"sheet","amt":37500,"cost":32500,"by":"Blessing","note":"","id":"demo51","date":"2026-12-07","t":1796655420000,"pay":"cash"}]},"2026-11-29_demo":{"date":"2026-11-29","writer":"demo","items":[{"type":"sale","pid":"sheet","pname":"Roofing sheet (long span)","qty":10,"uq":10,"unit":"sheet","amt":75000,"cost":65000,"by":"Blessing","note":"","pay":"credit","cust":"Mr. Okafor (contractor)","phone":"0803 000 0000","paid":30000,"paidBy":"transfer","id":"demo55","date":"2026-11-29","t":1795944300000}]},"2026-12-06_demo":{"date":"2026-12-06","writer":"demo","items":[{"type":"payment","cust":"Mr. Okafor (contractor)","amt":10000,"method":"transfer","by":"Mary","note":"","id":"demo57","date":"2026-12-06","t":1796557140000},{"type":"sale","lines":[{"pid":"cement","pname":"Cement (Dangote) 50kg","qty":5,"uq":5,"unit":"bag","amt":52500,"cost":47500},{"pid":"n3","pname":"Nails 3 inch","qty":3,"uq":3,"unit":"kg","amt":4500,"cost":3600.0},{"pid":"wire","pname":"Binding wire","qty":2,"uq":2,"unit":"kg","amt":3400,"cost":2800.0}],"amt":60400,"cost":53900.0,"pay":"cash","by":"Mary","note":"Builder from Ikotun","id":"demo61","date":"2026-12-06","t":1796569620000},{"id":"demoh2026-12-06","date":"2026-12-06","t":1796581800000,"type":"handover","amt":60400,"by":"Mary","note":""}]}}};
 function seedDemo(){const b=new Date(SEED.base+'T12:00'),n=new Date(),off=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate(),12)-b)/864e5),sh=ds=>{const [y,m,d]=ds.split('-');return dstr(new Date(+y,+m-1,+d+off))};
   const days={};for(const v of Object.values(SEED.days)){const date=sh(v.date);days[date+'_demo']={...v,date,items:v.items.map(i=>({...i,date,t:i.t+off*864e5}))}}
-  LS.set('sb-products',SEED.products);LS.set('sb-days',days);LS.set('sb-demo',2)}
-const local=()=>{if(LS.get('sb-demo',0)!==2)seedDemo();S.mode='local';S.products=new Map(Object.entries(LS.get('sb-products',{})));S.days=new Map(Object.entries(LS.get('sb-days',{})));render()};
+  LS.set('sb-products',SEED.products);LS.set('sb-days',days);LS.set('sb-demo',3)}
+const local=()=>{if(LS.get('sb-demo',0)!==3)seedDemo();S.mode='local';S.products=new Map(Object.entries(LS.get('sb-products',{})));S.days=new Map(Object.entries(LS.get('sb-days',{})));render()};
 const saveLocal=()=>{LS.set('sb-products',Object.fromEntries(S.products));LS.set('sb-days',Object.fromEntries(S.days))};
 const queue={};const serial=(k,f)=>(queue[k]=(queue[k]||Promise.resolve()).then(f,f));
-async function putProduct(p){S.products.set(p.id,p);render();if(db)await serial('p'+p.id,()=>db.doc('products/'+p.id).set(p));else saveLocal()}
+async function putProducts(ps){for(const p of ps)S.products.set(p.id,p);render();if(db){for(const p of ps)await serial('p'+p.id,()=>db.doc('products/'+p.id).set(p))}else saveLocal()}
+const putProduct=p=>putProducts([p]);
 async function dropProduct(id){S.products.delete(id);render();if(db)await serial('p'+id,()=>db.doc('products/'+id).delete());else saveLocal()}
-async function addItem(it){const key=it.date+'_'+writer;const d=S.days.get(key)||{date:it.date,writer,items:[]};const nd={...d,items:[...d.items,it]};S.days.set(key,nd);render();if(db)await serial(key,()=>db.doc('days/'+key).set(nd));else saveLocal()}
-async function delItem(key,id){const d=S.days.get(key);if(!d)return;const nd={...d,items:d.items.filter(i=>i.id!==id)};S.days.set(key,nd);render();if(db)await serial(key,()=>db.doc('days/'+key).set(nd));else saveLocal()}
+async function writeDays(keys){if(!db)return saveLocal();for(const k of new Set(keys)){const d=S.days.get(k);await serial(k,()=>db.doc('days/'+k).set(d))}}
+function putIn(it){const key=it.date+'_'+writer,d=S.days.get(key)||{date:it.date,writer,items:[]};S.days.set(key,{...d,items:[...d.items,it]});return key}
+function takeOut(key,id){const d=S.days.get(key);if(d)S.days.set(key,{...d,items:d.items.filter(i=>i.id!==id)});return key}
+async function addItems(arr){const ks=arr.map(putIn);render();await writeDays(ks)}
+const addItem=it=>addItems([it]);
+async function delItem(key,id){takeOut(key,id);render();await writeDays([key])}
+async function replaceItem(key,id,it){const k1=takeOut(key,id),k2=putIn(it);render();await writeDays([k1,k2])}
 
 /* ---------- derived figures ---------- */
-let D={};
+let D={items:[],stock:{},opened:{},miss:[],cust:{},owed:0,ck:n=>String(n||'').trim().toLowerCase()};
 function derive(){
   const items=[];for(const [key,d] of S.days)for(const it of (d.items||[]))items.push({...it,key});
   items.sort((a,b)=>a.t-b.t);
-  const stock={},opened={},miss=[];
-  for(const p of S.products.values())stock[p.id]=+p.start||0;
-  for(const it of items){const p=S.products.get(it.pid);if(!p)continue;
-    if(it.type==='sale'){stock[p.id]-=it.qty;if(opened[p.id])opened[p.id].sold+=it.qty}
-    else if(it.type==='restock')stock[p.id]+=it.qty;
-    else if(it.type==='open')opened[p.id]={date:it.date,sold:0};
-    else if(it.type==='count'){const gap=stock[p.id]-it.qty;if(Math.abs(gap)>1e-6)miss.push({...it,gap,val:gap*unitCost(p)});stock[p.id]=it.qty}}
-  const cust={};const ck=n=>String(n||'').trim().toLowerCase();
-  for(const it of items){if(!(it.type==='payment'||(it.type==='sale'&&it.pay==='credit')))continue;const k=ck(it.cust);if(!k)continue;
-    const c=cust[k]||(cust[k]={name:String(it.cust).trim(),phone:'',bought:0,paid:0,items:[],last:''});if(it.phone)c.phone=it.phone;c.items.push(it);c.last=it.date;
-    if(it.type==='sale'){c.bought+=+it.amt||0;c.paid+=+it.paid||0}else c.paid+=+it.amt||0}
+  const stock={},opened={},miss=[],sellers={};
+  for(const p of S.products.values()){stock[p.id]=+p.start||0;sellers[p.id]=new Set()}
+  const out=(p,q,date,by)=>{if(hasPack(p)&&p.packSize>0){const s=stock[p.id];let loose=s%p.packSize;if(loose<1e-6||p.packSize-loose<1e-6)loose=0;if(s>1e-6&&q>loose+1e-6)opened[p.id]={date}}stock[p.id]-=q;if(by)sellers[p.id].add(by)};
+  for(const it of items){
+    if(it.type==='sale'){for(const l of linesOf(it)){const p=S.products.get(l.pid);if(p)out(p,+l.qty||0,it.date,it.by)}continue}
+    const p=S.products.get(it.pid);if(!p)continue;
+    if(it.type==='restock'||it.type==='return')stock[p.id]+=+it.qty||0;
+    else if(it.type==='open')opened[p.id]={date:it.date};
+    else if(it.type==='count'){const gap=stock[p.id]-it.qty;if(Math.abs(gap)>1e-6)miss.push({...it,gap,val:gap*unitCost(p),expected:stock[p.id],sellers:[...sellers[p.id]]});stock[p.id]=+it.qty;sellers[p.id]=new Set()}}
+  const cust={},ck=n=>String(n||'').trim().toLowerCase();
+  const C=n=>{const k=ck(n);return k?(cust[k]||(cust[k]={name:String(n).trim(),phone:'',bought:0,paid:0,items:[],last:''})):null};
+  for(const it of items){let c=null;
+    if(it.type==='sale'&&it.pay==='credit'){c=C(it.cust);if(c){c.bought+=+it.amt||0;c.paid+=+it.paid||0}}
+    else if(it.type==='payment'){c=C(it.cust);if(c)c.paid+=+it.amt||0}
+    else if(it.type==='return'&&it.method==='credit'){c=C(it.cust);if(c)c.bought-=+it.amt||0}
+    if(c){if(it.phone)c.phone=it.phone;c.items.push(it);c.last=it.date}}
   let owed=0;for(const c of Object.values(cust)){c.bal=c.bought-c.paid;if(c.bal>0.5)owed+=c.bal}
   D={items,stock,opened,miss,cust,owed,ck};
 }
 const isLow=p=>(D.stock[p.id]??0)<=(+p.low||0);
 const pByName=n=>{n=String(n||'').trim().toLowerCase();for(const p of S.products.values())if(p.name.toLowerCase()===n)return p;return null};
-function sums(from,to){let sales=0,cogs=0,exp=0,bought=0,missV=0,cash=0,transfer=0;const money=(m,v)=>{if(m==='transfer')transfer+=+v||0;else cash+=+v||0};const byDay={},byP={};
-  for(const it of D.items){if(it.date<from||it.date>to)continue;const dd=byDay[it.date]||(byDay[it.date]={sales:0,cogs:0,exp:0});
-    if(it.type==='sale'){if(it.pay==='credit')money(it.paidBy,it.paid);else money(it.pay,it.amt);sales+=+it.amt||0;cogs+=+it.cost||0;dd.sales+=+it.amt||0;dd.cogs+=+it.cost||0;const b=byP[it.pid]||(byP[it.pid]={qty:0,amt:0,gain:0});b.qty+=it.qty;b.amt+=+it.amt||0;b.gain+=(+it.amt||0)-(+it.cost||0)}
-    else if(it.type==='payment')money(it.method,it.amt);
-    else if(it.type==='expense'){exp+=+it.amt||0;dd.exp+=+it.amt||0}
-    else if(it.type==='restock')bought+=+it.amt||0}
+const pName=(pid,fb)=>{const p=S.products.get(pid);return p?p.name:fb||''};
+function sums(from,to){let sales=0,cogs=0,exp=0,bought=0,missV=0,cash=0,transfer=0,returns=0,handed=0,drawer=0;const byDay={},byP={};
+  const day=d=>byDay[d]||(byDay[d]={sales:0,cogs:0,exp:0,cash:0,drawer:0,handed:0,hasH:false});
+  const money=(m,v,d)=>{v=+v||0;if(m==='transfer')transfer+=v;else{cash+=v;day(d).cash+=v}};
+  const bp=(pid,q,a,c)=>{const b=byP[pid]||(byP[pid]={qty:0,amt:0,gain:0});b.qty+=q;b.amt+=a;b.gain+=a-c};
+  for(const it of D.items){if(it.date<from||it.date>to)continue;const dd=day(it.date),a=+it.amt||0,c=+it.cost||0;
+    if(it.type==='sale'){if(it.pay==='credit')money(it.paidBy,it.paid,it.date);else money(it.pay,a,it.date);sales+=a;cogs+=c;dd.sales+=a;dd.cogs+=c;for(const l of linesOf(it))bp(l.pid,+l.qty||0,+l.amt||0,+l.cost||0)}
+    else if(it.type==='return'){if(it.method!=='credit')money(it.method,-a,it.date);sales-=a;cogs-=c;returns+=a;dd.sales-=a;dd.cogs-=c;bp(it.pid,-(+it.qty||0),-a,-c)}
+    else if(it.type==='payment')money(it.method,a,it.date);
+    else if(it.type==='expense'){exp+=a;dd.exp+=a;if(it.drawer){drawer+=a;dd.drawer+=a}}
+    else if(it.type==='handover'){handed+=a;dd.handed+=a;dd.hasH=true}
+    else if(it.type==='restock')bought+=a}
   for(const m of D.miss)if(m.date>=from&&m.date<=to&&m.gap>0)missV+=m.val;
-  return{sales,cogs,exp,bought,missV,cash,transfer,gain:sales-cogs-exp,byDay,byP}}
+  let cashGap=0;for(const d of Object.values(byDay))if(d.hasH)cashGap+=d.handed-(d.cash-d.drawer);
+  return{sales,cogs,exp,bought,missV,cash,transfer,returns,handed,drawer,cashGap,gain:sales-cogs-exp,byDay,byP}}
 
 /* ---------- tabs ---------- */
 const TABS=['record','stock','owing','report','history','notes'];
 function showTab(){const t=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'record';$$('section').forEach(s=>s.classList.toggle('on',s.id===t));$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===t))}
 addEventListener('hashchange',showTab);showTab();
+function toast(msg,bad){const t=$('#toast');t.textContent=msg;t.classList.toggle('err',!!bad);t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',5000)}
+async function saveBlob(name,blob,msgEl){let dl=null;try{dl=window.claude&&await window.claude.use('downloads')}catch(e){}
+  try{if(dl){await dl.save({filename:name,data:blob});msgEl.textContent='Downloaded: '+name}
+    else{const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);msgEl.textContent='Downloaded: '+name+' — look in your Downloads folder.'}}
+  catch(e){msgEl.textContent=e&&e.code==='declined'?'Download cancelled.':e&&e.code==='host_unavailable'?'This app cannot save files here. Open the page in a browser or on a computer to download.':'Could not download the file. Please try again.'}}
+const xlsxBlob=wb=>new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 
 /* ---------- record form ---------- */
-let rType='sale',amtTouched=false,payM='cash';
+let rType='sale',amtTouched=false,payM='cash',basket=[],editing=null;
+$('#rDate').value=today();
+$('#types').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();setType(b.dataset.k)});
 $('#payM').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();setPay(b.dataset.m)});
 function setPay(m){payM=m;$$('#payM button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));payVis();calc()}
-function payVis(){const cr=rType==='sale'&&payM==='credit',pay=rType==='payment';$('#wHow').hidden=rType!=='sale';$('#wCust').hidden=!(cr||pay);$('#wPaid').hidden=!(cr||pay);$('#wPaidAmt').hidden=pay}
-$('#rCat').addEventListener('change',()=>{const o=$('#rCat').value==='Other';$('#wCatO').hidden=!o;if(o)$('#rCatO').focus()});
+function payVis(){const sale=rType==='sale',ret=rType==='return',cr=(sale||ret)&&payM==='credit',pay=rType==='payment';
+  $('#wHow').hidden=!(sale||ret);$('#wCust').hidden=!(cr||pay);$('#wPhone').hidden=ret;$('#wPaid').hidden=!((sale&&cr)||pay);$('#wPaidAmt').hidden=pay;
+  $('#lHow').textContent=ret?'How was the money given back?':'How did they pay?';
+  const L=ret?{cash:'Cash back',transfer:'Transfer back',credit:'Take it off what they owe'}:{cash:'Cash',transfer:'Transfer',credit:'Paying in parts'};
+  $$('#payM button').forEach(b=>b.textContent=L[b.dataset.m])}
 ['rCust','rPaid'].forEach(i=>$('#'+i).addEventListener('input',()=>calc()));
-$('#rDate').value=today();$('#rBy').value=LS.get('sb-by','');
-$('#types').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();setType(b.dataset.k)});
+$('#rCat').addEventListener('change',()=>{const o=$('#rCat').value==='Other';$('#wCatO').hidden=!o;if(o)$('#rCatO').focus()});
 function setType(k){rType=k;$$('#types button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
-  const pr=k!=='expense'&&k!=='payment';$('#wProd').hidden=!pr;$('#wCat').hidden=k!=='expense';$('#wQty').hidden=!(k==='sale'||k==='restock'||k==='count');$('#wAmt').hidden=!(k==='sale'||k==='restock'||k==='expense'||k==='payment');payVis();
-  $('#lQty').textContent=k==='count'?'How much did you count on the shelf':k==='restock'?'How much did you buy':'How much was sold';
-  $('#lAmt').textContent=k==='restock'?'Total you paid (₦)':k==='expense'?'Amount spent (₦)':k==='payment'?'Amount they paid now (₦)':'Total price of the goods (₦)';
-  $('#rSave').textContent={sale:'Save sale',restock:'Save purchase',open:'Record opening',count:'Save count',expense:'Save expense',payment:'Save payment'}[k];
-  amtTouched=false;fillUnits();calc()}
+  const prod=['sale','restock','count','return'].includes(k);$('#wProd').hidden=!prod;$('#wQty').hidden=!prod;$('#wCat').hidden=k!=='expense';
+  $('#wAmt').hidden=k==='count';$('#wAddLine').hidden=k!=='sale';$('#basket').hidden=k!=='sale'||!basket.length;
+  $('#lQty').textContent={count:'How much did you count on the shelf',restock:'How much did you buy',return:'How much was brought back',sale:'How much was sold'}[k]||'How much';
+  $('#lAmt').textContent={restock:'Total you paid (₦)',expense:'Amount spent (₦)',payment:'Amount they paid now (₦)',handover:'Cash handed to you (₦)',return:'Money given back (₦)',sale:'Price for this item (₦)'}[k]||'Amount (₦)';
+  $('#lBy').textContent={sale:'Sold by (which girl)',return:'Received by (which girl)',handover:'Handed in by',count:'Counted by',payment:'Received by'}[k]||'Done by';
+  $('#rSave').textContent=(editing?'Save changes':{sale:'Save sale',restock:'Save purchase',count:'Save count',expense:'Save expense',payment:'Save payment',handover:'Save cash handed in',return:'Save return'}[k]);
+  if(k!=='sale'&&k!=='return'&&payM!=='cash'&&!editing)payM='cash';$$('#payM button').forEach(b=>b.classList.toggle('on',b.dataset.m===payM));
+  amtTouched=false;payVis();fillUnits();renderBasket();calc()}
 function curP(){return pByName($('#rProd').value)}
 function fillUnits(){const p=curP(),sel=$('#rUnit'),old=sel.value;sel.innerHTML=p?unitOpts(p).map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join(''):'<option value="">Choose a product first</option>';sel.disabled=!p;if([...sel.options].some(o=>o.value===old))sel.value=old;
   const info=$('#rInfo');if(!p){info.textContent=$('#rProd').value?'Not in your product list yet — add it on the Stock tab first.':'';return}
-  const o=D.opened[p.id];info.textContent=`Remaining: ${fmtStock(p,D.stock[p.id]??0)}`+(o&&hasPack(p)?` · ${p.pack} opened ${nice(o.date)}, ${num(o.sold)} ${p.unit} sold from it`:'')}
+  info.textContent=`Remaining: ${fmtStock(p,D.stock[p.id]??0)} · sells ${naira(+p.price||0)}/${p.unit}${hasPack(p)&&+p.packPrice?` or ${naira(+p.packPrice)} a full ${p.pack}`:''}`}
+const inBasket=pid=>basket.filter(l=>l.pid===pid).reduce((s,l)=>s+l.qty,0);
+function readLine(quiet){const p=curP();if(!p){if(!quiet)toast($('#rProd').value?'That product is not in your list. Add it on the Stock tab first.':'Choose a product.',1);return null}
+  const q=parseQty($('#rQty').value);if(!(q>0)){if(!quiet)toast('Enter how much.',1);return null}const u=$('#rUnit').value,b=toBase(p,q,u),amt=parseQty($('#rAmt').value);
+  if(!(amt>0)){if(!quiet)toast('Enter the price.',1);return null}
+  return{pid:p.id,pname:p.name,qty:b,uq:q,unit:u==='__pack'?p.pack:u,amt,cost:Math.round(b*unitCost(p)*100)/100}}
+function clearLine(){$('#rProd').value='';$('#rQty').value='';$('#rAmt').value='';amtTouched=false;fillUnits()}
+$('#addLine').addEventListener('click',()=>{const l=readLine();if(!l)return;basket.push(l);clearLine();renderBasket();calc();$('#rProd').focus()});
+function renderBasket(){const b=$('#basket');b.hidden=rType!=='sale'||!basket.length;if(b.hidden)return;const tot=basket.reduce((s,l)=>s+l.amt,0);
+  b.innerHTML=`<div class="sub" style="margin-bottom:4px">Items in this sale</div>${basket.map((l,i)=>`<div class="ln"><span>${esc(num(l.uq))} ${esc(pl(l.unit,l.uq))} ${esc(l.pname)}</span><span class="flex" style="flex-wrap:nowrap"><b style="white-space:nowrap">${naira(l.amt)}</b><button type="button" class="sm" data-rm="${i}" aria-label="Remove ${esc(l.pname)}">Remove</button></span></div>`).join('')}<div class="ln" style="border:0"><b>Total so far</b><b>${naira(tot)}</b></div><p class="hint" style="margin:0">To add the item typed above too, just press Save sale — it is included.</p>`}
+$('#basket').addEventListener('click',e=>{const b=e.target.closest('button[data-rm]');if(!b)return;basket.splice(+b.dataset.rm,1);renderBasket();calc()});
+function saleTotal(){const l=readLine(true);return basket.reduce((s,x)=>s+x.amt,0)+(l?l.amt:0)}
 function calc(){const p=curP(),q=parseQty($('#rQty').value),u=$('#rUnit').value;let hint='',chk='';
   if(p&&q>0){const b=toBase(p,q,u);
-    if(rType==='sale'){const auto=u==='__pack'&&+p.packPrice?q*p.packPrice:b*(+p.price||0);if(!amtTouched&&auto)$('#rAmt').value=Math.round(auto);hint=`Book price: ${naira(auto)}${u!==p.unit?` (= ${num(b)} ${p.unit})`:''}`;
-      const left=(D.stock[p.id]??0)-b;chk=left<-1e-6?`Careful: the book shows only ${fmtStock(p,D.stock[p.id]??0)} left.`:`After this sale: ${fmtStock(p,left)} left.`}
+    if(rType==='sale'||rType==='return'){const auto=u==='__pack'&&+p.packPrice?q*p.packPrice:b*(+p.price||0);if(!amtTouched&&auto)$('#rAmt').value=Math.round(auto);hint=`Price list: ${naira(auto)}${u!==p.unit?` (= ${num(b)} ${p.unit})`:''}`;
+      if(rType==='sale'){const left=(D.stock[p.id]??0)-inBasket(p.id)-b;chk=left<-1e-6?`Careful: the book shows only ${fmtStock(p,(D.stock[p.id]??0)-inBasket(p.id))} left.`:`After this sale: ${fmtStock(p,left)} left.`}
+      else chk=`After this return: ${fmtStock(p,(D.stock[p.id]??0)+b)}.`}
     if(rType==='restock'){const auto=b*unitCost(p);if(!amtTouched&&auto)$('#rAmt').value=Math.round(auto);hint=auto?`At your last cost: ${naira(auto)}`:''}
     if(rType==='count'){const ex=D.stock[p.id]??0,gap=ex-b;chk=Math.abs(gap)<1e-6?'Matches the book exactly.':gap>0?`The book says ${fmtStock(p,ex)}. ${num(gap)} ${p.unit} is MISSING (worth ${naira(gap*unitCost(p))}).`:`The book says ${fmtStock(p,ex)}. You have ${num(-gap)} ${p.unit} MORE than recorded — a purchase may not have been entered.`}}
-  if(rType==='open'&&p)chk=hasPack(p)?`This marks one new ${p.pack} (${num(p.packSize)} ${p.unit}) as opened today, so you can see how much is sold from it.`:'This product has no bag/roll size set — edit it on the Stock tab.';
-  const c=D.cust&&D.cust[D.ck($('#rCust').value)];
-  if(rType==='sale'&&payM==='credit'){const tot=parseQty($('#rAmt').value)||0,pd=parseQty($('#rPaid').value)||0;chk+=` ${tot?`They will owe ${naira(tot-pd)} on this sale.`:''}${c&&c.bal>0.5?` They already owe ${naira(c.bal)} from before.`:''}`}
+  const c=D.cust[D.ck($('#rCust').value)];
+  if(rType==='sale'){const tot=saleTotal();if(basket.length)chk+=` Sale total with this item: ${naira(tot)}.`;
+    if(payM==='credit'){const pd=parseQty($('#rPaid').value)||0;chk+=` ${tot?`They will owe ${naira(tot-pd)} on this sale.`:''}${c&&c.bal>0.5?` They already owe ${naira(c.bal)} from before.`:''}`}}
+  if(rType==='return'&&payM==='credit')chk+=c?` ${c.name} owes ${naira(c.bal)}; this takes it down.`:' Type the name of the customer who owes you.';
   if(rType==='payment'){const pd=parseQty($('#rAmt').value)||0;chk=c?`${c.name} owes ${naira(c.bal)}.${pd>0?` After this payment: ${naira(c.bal-pd)}.`:''}`:$('#rCust').value?'This name is not on the “Owing” list. Check the spelling, or record their sale first.':''}
+  if(rType==='handover'){const d=$('#rDate').value||today(),s=sums(d,d),exp=s.cash-s.drawer,got=parseQty($('#rAmt').value)||0,already=s.handed-(editing?(+editing.orig.amt||0):0),diff=already+got-exp;
+    chk=`On ${nice(d)} the book shows ${naira(s.cash)} cash taken in${s.drawer?` and ${naira(s.drawer)} paid out of it`:''}, so ${naira(exp)} should be handed in.${already?` Already handed in that day: ${naira(already)}.`:''}${got?(Math.abs(diff)<1?' This matches exactly.':diff<0?` That is ${naira(-diff)} SHORT.`:` That is ${naira(diff)} more than the book shows.`):''}`}
   $('#rAmtHint').textContent=hint;$('#rCheck').textContent=chk.trim()}
+$('#rQty').addEventListener('input',()=>{amtTouched=false;calc()});$('#rUnit').addEventListener('change',()=>{amtTouched=false;calc()});
+$('#rAmt').addEventListener('input',()=>{amtTouched=true;calc()});
+$('#rDate').addEventListener('change',()=>{renderToday();calc()});
+
+/* product picker */
 const sug=$('#pSug');let sugI=-1;
 function showSug(){const q=$('#rProd').value.trim().toLowerCase(),ps=[...S.products.values()].sort((a,b)=>a.name.localeCompare(b.name));
   const m=(q&&!pByName(q)?ps.filter(p=>p.name.toLowerCase().includes(q)):ps).slice(0,40);sugI=-1;
   sug.innerHTML=m.length?m.map(p=>`<button type="button" role="option" data-n="${esc(p.name)}"><span>${esc(p.name)}</span><span class="sub">${esc(fmtStock(p,D.stock[p.id]??0))} left</span></button>`).join(''):`<p class="hint" style="padding:10px 12px;margin:0">${S.products.size?'No product matches. Check the spelling, or add it on the Stock tab.':'No products yet. Add them on the Stock tab first.'}</p>`;
   sug.hidden=false;$('#rProd').setAttribute('aria-expanded','true')}
 function hideSug(){sug.hidden=true;$('#rProd').setAttribute('aria-expanded','false')}
-function pickP(n){$('#rProd').value=n;hideSug();amtTouched=false;fillUnits();calc();const nx=$('#wQty').hidden?($('#wAmt').hidden?null:$('#rAmt')):$('#rQty');nx&&nx.focus()}
+function pickP(n){$('#rProd').value=n;hideSug();amtTouched=false;fillUnits();calc();$('#rQty').focus()}
 $('#rProd').addEventListener('focus',showSug);$('#rProd').addEventListener('click',showSug);
 $('#rProd').addEventListener('input',()=>{showSug();amtTouched=false;fillUnits();calc()});
 $('#rProd').addEventListener('keydown',e=>{const bs=[...sug.querySelectorAll('button')];if(e.key==='Escape')return hideSug();if(sug.hidden||!bs.length)return;
@@ -287,81 +372,167 @@ $('#rProd').addEventListener('keydown',e=>{const bs=[...sug.querySelectorAll('bu
 sug.addEventListener('mousedown',e=>e.preventDefault());
 sug.addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(b)pickP(b.dataset.n)});
 document.addEventListener('click',e=>{if(!e.target.closest('#wProd'))hideSug()});
-$('#rProd').addEventListener('blur',()=>setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#pSug'))hideSug()},150));
-$('#rQty').addEventListener('input',()=>{amtTouched=false;calc()});$('#rUnit').addEventListener('change',()=>{amtTouched=false;calc()});
-$('#rAmt').addEventListener('input',()=>amtTouched=true);
-function toast(msg,bad){const t=$('#toast');t.textContent=msg;t.classList.toggle('err',!!bad);t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',5000)}
-$('#rf').addEventListener('submit',async e=>{e.preventDefault();
-  const date=$('#rDate').value||today(),by=$('#rBy').value.trim(),note=$('#rNote').value.trim();LS.set('sb-by',by);
-  const it={id:uid(),t:date===today()?Date.now():new Date(date+'T12:00').getTime(),date,type:rType,by,note};
-  if(rType==='expense'){it.cat=$('#rCat').value;if(it.cat==='Other'){const o=$('#rCatO').value.trim();if(!o)return toast('Type what the expense was for.',1);it.cat=o}it.amt=parseQty($('#rAmt').value);if(!(it.amt>0))return toast('Enter the amount spent.',1)}
-  else if(rType==='payment'){const c=D.cust[D.ck($('#rCust').value)];if(!c)return toast('Choose a customer from the Owing list.',1);it.cust=c.name;it.amt=parseQty($('#rAmt').value);it.method=$('#rPaidBy').value;if(!(it.amt>0))return toast('Enter the amount they paid.',1)}
-  else{const p=curP();if(!p)return toast('Choose a product from your list (add new ones on the Stock tab).',1);it.pid=p.id;it.pname=p.name;
-    if(rType==='open'){if(!hasPack(p))return toast('Set the bag/roll size for this product first.',1);it.qty=0}
-    else{const q=parseQty($('#rQty').value);if(!(q>0)&&!(rType==='count'&&q===0))return toast('Enter how much.',1);const u=$('#rUnit').value;it.qty=toBase(p,q,u);it.uq=q;it.unit=u==='__pack'?p.pack:u;
-      if(rType==='count')it.expected=D.stock[p.id]??0;
-      if(rType==='sale'||rType==='restock'){it.amt=parseQty($('#rAmt').value)||0;if(!(it.amt>0))return toast('Enter the money amount.',1)}
-      if(rType==='sale'){it.cost=it.qty*unitCost(p);it.pay=payM;
-        if(payM==='credit'){it.cust=$('#rCust').value.trim();if(!it.cust)return toast('Enter the customer’s name for a part-payment sale.',1);it.phone=$('#rPhone').value.trim();it.paid=parseQty($('#rPaid').value)||0;it.paidBy=$('#rPaidBy').value;if(it.paid>it.amt)return toast('Paid now is more than the total price.',1)}}
-      if(rType==='restock'&&it.amt>0){const nc=hasPack(p)?it.amt/it.qty*p.packSize:it.amt/it.qty;if(Math.abs(nc-(+p.cost||0))>.5)putProduct({...p,cost:Math.round(nc*100)/100}).catch(()=>{})}}}
-  try{await addItem(it);toast('Saved ✓');$('#rQty').value='';$('#rAmt').value='';$('#rNote').value='';$('#rCust').value='';$('#rPhone').value='';$('#rPaid').value='';$('#rCatO').value='';if($('#rCat').value==='Other'){$('#rCat').selectedIndex=0;$('#wCatO').hidden=true}if(rType==='sale')setPay('cash');amtTouched=false;calc()}catch(err){toast('Could not save: '+(err&&err.code||'try again'),1)}});
+
+/* save */
+function buildItem(){const date=$('#rDate').value||today(),by=$('#rBy').value.trim(),note=$('#rNote').value.trim();
+  const it={id:editing?editing.id:uid(),t:editing&&editing.orig.date===date?editing.orig.t:tStamp(date),date,type:rType,by,note};
+  if(rType==='expense'){it.cat=$('#rCat').value;if(it.cat==='Other'){const o=$('#rCatO').value.trim();if(!o)return toast('Type what the expense was for.',1);it.cat=o}it.amt=parseQty($('#rAmt').value);it.drawer=$('#rDrawer').checked;if(!(it.amt>0))return toast('Enter the amount spent.',1);return it}
+  if(rType==='handover'){it.amt=parseQty($('#rAmt').value);if(!(it.amt>=0)||$('#rAmt').value.trim()==='')return toast('Enter the cash you received.',1);return it}
+  if(rType==='payment'){const c=D.cust[D.ck($('#rCust').value)];if(!c)return toast('Choose a customer from the Owing list.',1);it.cust=c.name;it.amt=parseQty($('#rAmt').value);it.method=$('#rPaidBy').value;if(!(it.amt>0))return toast('Enter the amount they paid.',1);return it}
+  if(rType==='sale'){const lines=basket.slice(),hasTyped=$('#rProd').value.trim()||$('#rQty').value.trim();
+    if(hasTyped||!lines.length){const l=readLine();if(!l)return;lines.push(l)}
+    it.lines=lines;it.amt=lines.reduce((s,l)=>s+l.amt,0);it.cost=Math.round(lines.reduce((s,l)=>s+l.cost,0)*100)/100;it.pay=payM;
+    if(payM==='credit'){it.cust=$('#rCust').value.trim();if(!it.cust)return toast('Enter the customer’s name for a part-payment sale.',1);it.phone=$('#rPhone').value.trim();it.paid=parseQty($('#rPaid').value)||0;it.paidBy=$('#rPaidBy').value;if(it.paid>it.amt)return toast('Paid now is more than the total price.',1)}
+    return it}
+  const p=curP();if(!p)return toast('Choose a product from your list (add new ones on the Stock tab).',1);it.pid=p.id;it.pname=p.name;
+  const q=parseQty($('#rQty').value);if(!(q>0)&&!(rType==='count'&&q===0))return toast('Enter how much.',1);const u=$('#rUnit').value;it.qty=toBase(p,q,u);it.uq=q;it.unit=u==='__pack'?p.pack:u;
+  if(rType==='count')it.expected=D.stock[p.id]??0;
+  if(rType==='restock'||rType==='return'){it.amt=parseQty($('#rAmt').value)||0;if(rType==='restock'&&!(it.amt>0))return toast('Enter what you paid.',1)}
+  if(rType==='return'){it.cost=Math.round(it.qty*unitCost(p)*100)/100;it.method=payM;if(payM==='credit'){const c=D.cust[D.ck($('#rCust').value)];if(!c)return toast('Choose a customer from the Owing list.',1);it.cust=c.name}}
+  if(rType==='restock'&&!editing&&it.amt>0){const nc=hasPack(p)?it.amt/it.qty*p.packSize:it.amt/it.qty;if(Math.abs(nc-(+p.cost||0))>.5)putProduct({...p,cost:Math.round(nc*100)/100}).catch(()=>{})}
+  return it}
+function resetForm(){clearLine();basket=[];renderBasket();$('#rNote').value='';$('#rCust').value='';$('#rPhone').value='';$('#rPaid').value='';$('#rCatO').value='';$('#rDrawer').checked=false;
+  if($('#rCat').value==='Other'){$('#rCat').selectedIndex=0;$('#wCatO').hidden=true}if(rType==='sale'||rType==='return')setPay('cash');calc()}
+$('#rf').addEventListener('submit',async e=>{e.preventDefault();const it=buildItem();if(!it)return;
+  try{if(editing){await replaceItem(editing.key,editing.id,it);toast('Changes saved ✓');stopEdit()}else{await addItem(it);toast('Saved ✓')}
+    resetForm();renderToday();const f=$('#wProd').hidden?$('#rAmt'):$('#rProd');if(f&&!f.closest('[hidden]'))f.focus({preventScroll:true})}
+  catch(err){toast('Could not save: '+(err&&err.code||'try again'),1)}});
+
+/* edit */
+function startEdit(it){if(!['sale','payment','handover','restock','return','count','expense'].includes(it.type))return;
+  editing={key:it.key,id:it.id,orig:it};location.hash='record';basket=[];resetForm();
+  $('#rDate').value=it.date;$('#rBy').value=it.by||'';$('#rNote').value=it.note||'';
+  if(it.type==='sale'){basket=linesOf(it).map(l=>({...l}));payM=it.pay||'cash';if(payM==='credit'){$('#rCust').value=it.cust||'';$('#rPhone').value=it.phone||'';$('#rPaid').value=it.paid||'';$('#rPaidBy').value=it.paidBy||'cash'}}
+  else if(it.type==='return'){payM=it.method||'cash';$('#rCust').value=it.cust||''}
+  if(it.type==='payment'){$('#rCust').value=it.cust||'';$('#rPaidBy').value=it.method||'cash'}
+  if(['restock','count','return'].includes(it.type)){const p=S.products.get(it.pid);$('#rProd').value=p?p.name:it.pname||'';fillUnits();if(p){$('#rUnit').value=hasPack(p)&&it.unit===p.pack?'__pack':it.unit}$('#rQty').value=it.uq??''}
+  if(it.type==='expense'){const has=[...$('#rCat').options].some(o=>o.value===it.cat);$('#rCat').value=has?it.cat:'Other';$('#wCatO').hidden=has;if(!has)$('#rCatO').value=it.cat||'';$('#rDrawer').checked=!!it.drawer}
+  setType(it.type);if(it.amt!=null&&it.type!=='sale'){$('#rAmt').value=it.amt;amtTouched=true}
+  $('#types').hidden=true;$('#cancelEdit').hidden=false;$('#editBar').hidden=false;
+  $('#editBar').textContent=`Editing: ${({sale:'sale',payment:'part payment',handover:'cash handed in',restock:'stock bought',return:'goods returned',count:'stock count',expense:'expense'})[it.type]} from ${nice(it.date)}. Change what is wrong, then Save changes.`;
+  renderBasket();calc();scrollTo(0,0)}
+function stopEdit(){editing=null;$('#types').hidden=false;$('#cancelEdit').hidden=true;$('#editBar').hidden=true;setType(rType)}
+$('#cancelEdit').addEventListener('click',()=>{stopEdit();resetForm()});
 
 /* ---------- stock ---------- */
-$('#sQ').addEventListener('input',()=>render());$('#sF').addEventListener('change',()=>render());
+$('#sQ').addEventListener('input',()=>renderStock());$('#sF').addEventListener('change',()=>renderStock());
 $('#addP').addEventListener('click',()=>editP(null));
 function editP(id){const p=id?S.products.get(id):{id:uid(),name:'',cat:'',unit:'piece',pack:'',packSize:'',cost:'',price:'',packPrice:'',low:'',start:''};
-  const opt=BASES.map(u=>`<option${u===p.unit?' selected':''}>${u}</option>`).join('');
+  const units=BASES.includes(p.unit)?BASES:[...BASES,p.unit];const opt=units.map(u=>`<option${u===p.unit?' selected':''}>${esc(u)}</option>`).join('');
   $('#pEdit').innerHTML=`<div class="card" style="margin-top:14px;border-color:var(--red)"><h3 style="font-size:20px">${id?'Edit product':'New product'}</h3>
   <div class="g2"><div><label for="eN">Name (include size, e.g. "Nails 3 inch")</label><input id="eN" value="${esc(p.name)}"></div>
   <div><label for="eU">Sold in (smallest unit)</label><select id="eU">${opt}</select></div></div>
   <div class="g2"><div><label for="eK">Comes in a (bag, roll, carton… leave empty if none)</label><input id="eK" value="${esc(p.pack)}" placeholder="bag"></div>
-  <div><label for="eS">How many <span class="eu"></span> in one</label><input id="eS" inputmode="decimal" value="${esc(p.packSize)}" placeholder="50"></div></div>
+  <div><label for="eS">How many <span class="eu"></span> in one</label><input id="eS" inputmode="decimal" value="${esc(p.packSize||'')}" placeholder="50"></div></div>
   <div class="g2"><div><label for="eC">Your cost price per <span class="ek"></span> (₦)</label><input id="eC" inputmode="decimal" value="${esc(p.cost)}"></div>
   <div><label for="eP">Selling price per <span class="eu"></span> (₦)</label><input id="eP" inputmode="decimal" value="${esc(p.price)}"></div></div>
-  <div class="g2"><div><label for="eQ">Selling price for a full <span class="ek"></span> (₦, optional)</label><input id="eQ" inputmode="decimal" value="${esc(p.packPrice)}"></div>
+  <div class="g2"><div><label for="eQ">Selling price for a full <span class="ek"></span> (₦, optional)</label><input id="eQ" inputmode="decimal" value="${esc(p.packPrice||'')}"></div>
   <div><label for="eL">Warn me when it falls to (<span class="eu"></span>)</label><input id="eL" inputmode="decimal" value="${esc(p.low)}"></div></div>
   ${id?'':`<label for="eT">How much do you have right now (<span class="eu"></span>)</label><input id="eT" inputmode="decimal" value="" placeholder="e.g. 3 bags of 50kg = 150">`}
+  <p class="hint" id="eErr" style="color:var(--red)"></p>
   <div class="flex" style="margin-top:14px"><button class="pri" id="eSave">Save product</button><button id="eX">Cancel</button>${id?'<button id="eDel">Delete product</button>':''}</div></div>`;
   const lab=()=>{const u=$('#eU').value,k=$('#eK').value.trim();$$('.eu').forEach(s=>s.textContent=u);$$('.ek').forEach(s=>s.textContent=k||u)};lab();
   $('#eU').addEventListener('change',lab);$('#eK').addEventListener('input',lab);$('#eN').focus();
   $('#eX').addEventListener('click',()=>$('#pEdit').innerHTML='');
   $('#eDel')?.addEventListener('click',e=>{if(e.target.dataset.sure){dropProduct(p.id);$('#pEdit').innerHTML=''}else{e.target.dataset.sure=1;e.target.textContent='Tap again to delete'}});
-  $('#eSave').addEventListener('click',()=>{const n=$('#eN').value.trim();if(!n)return $('#eN').focus();const dup=pByName(n);if(dup&&dup.id!==p.id){$('#eN').setCustomValidity('');alertIn('A product with this name already exists.');return}
+  $('#eSave').addEventListener('click',()=>{const n=$('#eN').value.trim();if(!n)return $('#eN').focus();const dup=pByName(n);if(dup&&dup.id!==p.id){$('#eErr').textContent='A product with this name already exists.';return}
     const k=$('#eK').value.trim(),sz=parseQty($('#eS').value);
     putProduct({...p,name:n,unit:$('#eU').value,pack:k&&sz>0?k:'',packSize:k&&sz>0?sz:0,cost:parseQty($('#eC').value)||0,price:parseQty($('#eP').value)||0,packPrice:parseQty($('#eQ').value)||0,low:parseQty($('#eL').value)||0,start:id?p.start:(parseQty($('#eT')?.value)||0)});$('#pEdit').innerHTML=''})}
-function alertIn(m){const x=document.createElement('p');x.className='hint';x.style.color='var(--red)';x.textContent=m;$('#eSave').parentNode.after(x)}
 $('#sTab').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=S.products.get(b.dataset.id);if(!p)return;
-  if(b.dataset.a==='edit')return editP(p.id);location.hash='record';$('#rProd').value=p.name;setType(b.dataset.a);scrollTo(0,0)});
+  if(b.dataset.a==='edit')return editP(p.id);if(editing)stopEdit();location.hash='record';setType(b.dataset.a);$('#rProd').value=p.name;fillUnits();calc();scrollTo(0,0);$('#rQty').focus()});
 function renderStock(){const q=$('#sQ').value.trim().toLowerCase(),f=$('#sF').value;let tot=0;
   const ps=[...S.products.values()].sort((a,b)=>a.name.localeCompare(b.name));
   const rows=ps.filter(p=>(!q||p.name.toLowerCase().includes(q))&&(f==='all'||isLow(p))).map(p=>{const s=D.stock[p.id]??0,v=Math.max(s,0)*unitCost(p),o=D.opened[p.id];tot+=v;
     const tag=s<=0?'<span class="low out">Finished</span>':isLow(p)?'<span class="low">Running low</span>':'';
-    const op=hasPack(p)?(o?`Opened ${esc(nice(o.date))}<div class="sub">${num(o.sold)} of ${num(p.packSize)} ${esc(p.unit)} sold from it</div>`:'<span class="sub">—</span>'):'';
-    return `<tr><td><b>${esc(p.name)}</b><div class="sub">${hasPack(p)?`${esc(p.pack)} of ${num(p.packSize)} ${esc(p.unit)} · `:''}sells ${naira(+p.price||0)}/${esc(p.unit)}</div></td><td><b>${esc(fmtStock(p,s))}</b> ${tag}${hasPack(p)&&p.packSize>1?`<div class="sub">${num(s)} ${esc(p.unit)} in all</div>`:''}</td><td>${op}</td><td class="n">${naira(v)}</td><td><div class="flex"><button class="sm" data-a="count" data-id="${esc(p.id)}">Count</button>${hasPack(p)?`<button class="sm" data-a="open" data-id="${esc(p.id)}">Open ${esc(p.pack)}</button>`:''}<button class="sm" data-a="edit" data-id="${esc(p.id)}">Edit</button></div></td></tr>`}).join('');
-  $('#sTab tbody').innerHTML=rows||`<tr><td colspan="5" class="sub">${S.products.size?'Nothing matches.':'No products yet. Tap “Add product” — start with the things you sell most.'}</td></tr>`;
+    let rem=hasPack(p)?s%p.packSize:0;if(rem<1e-6||p.packSize-rem<1e-6)rem=0;
+    const op=hasPack(p)?(rem>0?`${num(rem)} ${esc(pl(p.unit,rem))} left in it<div class="sub">${o?`opened ${esc(nice(o.date))} · `:''}${num(p.packSize-rem)} ${esc(p.unit)} sold from it</div>`:'<span class="sub">None open</span>'):'';
+    return `<tr><td><b>${esc(p.name)}</b><div class="sub">${hasPack(p)?`${esc(p.pack)} of ${num(p.packSize)} ${esc(p.unit)} · `:''}sells ${naira(+p.price||0)}/${esc(p.unit)}</div></td><td><b>${esc(fmtStock(p,s))}</b> ${tag}${hasPack(p)&&p.packSize>1?`<div class="sub">${num(s)} ${esc(p.unit)} in all</div>`:''}</td><td>${op}</td><td class="n">${naira(v)}</td><td><div class="flex"><button class="sm" data-a="sale" data-id="${esc(p.id)}">Sell</button><button class="sm" data-a="restock" data-id="${esc(p.id)}">Bought more</button><button class="sm" data-a="edit" data-id="${esc(p.id)}">Edit</button></div></td></tr>`}).join('');
+  $('#sTab tbody').innerHTML=rows||`<tr><td colspan="5" class="sub">${S.products.size?'Nothing matches.':'No products yet. Tap “Add product”, or “Load from Excel” to add many at once.'}</td></tr>`;
   $('#sTot').textContent=S.products.size?`Goods shown are worth about ${naira(tot)} at your cost price.`:''}
+
+/* count everything */
+let countRes=null;
+$('#caOpen').addEventListener('click',()=>{$('#countAll').hidden=false;$('#caDate').value=today();if(!$('#caBy').value)$('#caBy').value=LS.get('sb-caby','');renderCountList();$('#countAll').scrollIntoView({behavior:'smooth'})});
+$('#caX').addEventListener('click',()=>{$('#countAll').hidden=true});
+function renderCountList(){const ps=[...S.products.values()].sort((a,b)=>a.name.localeCompare(b.name));
+  $('#caList').innerHTML=ps.length?ps.map(p=>{const pk=hasPack(p)&&p.packSize>1;return `<div class="crow" data-id="${esc(p.id)}"><div><b>${esc(p.name)}</b><div class="sub">Book says ${esc(fmtStock(p,D.stock[p.id]??0))}</div></div><div class="ins">${pk?`<input inputmode="decimal" data-f="full" aria-label="Full ${esc(pl(p.pack,2))} of ${esc(p.name)}" placeholder="Full ${esc(pl(p.pack,2))}"><input inputmode="decimal" data-f="loose" aria-label="Loose ${esc(p.unit)} of ${esc(p.name)}" placeholder="Loose ${esc(p.unit)}">`:`<input inputmode="decimal" data-f="loose" aria-label="${esc(p.name)} counted" placeholder="How many ${esc(pl(p.unit,2))}">`}</div></div>`}).join(''):'<p class="hint">Add products first.</p>'}
+$('#caSave').addEventListener('click',async()=>{const date=$('#caDate').value||today(),by=$('#caBy').value.trim(),t=tStamp(date),arr=[];LS.set('sb-caby',by);
+  for(const r of $$('#caList .crow')){const p=S.products.get(r.dataset.id);if(!p)continue;const fv=r.querySelector('[data-f=full]')?.value.trim()||'',lv=r.querySelector('[data-f=loose]').value.trim();if(!fv&&!lv)continue;
+    const full=parseQty(fv)||0,loose=parseQty(lv)||0;if(full<0||loose<0||isNaN(full+loose))continue;const qty=full*(hasPack(p)?p.packSize:0)+loose;
+    arr.push({id:uid(),t,date,type:'count',by,note:'Full count',pid:p.id,pname:p.name,qty,uq:qty,unit:p.unit,expected:D.stock[p.id]??0})}
+  if(!arr.length){$('#caMsg').textContent='Type at least one count first.';return}
+  try{await addItems(arr);const ids=new Set(arr.map(a=>a.id));countRes={date,n:arr.length,rows:D.miss.filter(m=>ids.has(m.id))};$('#countAll').hidden=true;$('#caMsg').textContent='';renderCountRes();scrollTo(0,0)}catch(e){$('#caMsg').textContent='Could not save the count. Please try again.'}});
+function renderCountRes(){const el=$('#countRes');if(!countRes){el.innerHTML='';return}const sh=countRes.rows.filter(m=>m.gap>0),ov=countRes.rows.filter(m=>m.gap<0),tv=sh.reduce((s,m)=>s+m.val,0);
+  el.innerHTML=`<div class="card" style="border-color:${sh.length?'var(--red)':'var(--grn)'}"><div class="flex" style="justify-content:space-between"><h2 style="font-size:22px">Count of ${esc(nice(countRes.date))}: ${sh.length?`<span class="bad">${naira(tv)} missing</span>`:'<span class="good">nothing missing</span>'}</h2><button id="crX">Close</button></div>
+   <p class="hint">${countRes.n} product${countRes.n===1?'':'s'} counted · ${sh.length} short · ${ov.length} with more than the book · ${countRes.n-sh.length-ov.length} exactly right.</p>
+   ${countRes.rows.length?`<table class="stack" style="margin-top:8px"><thead><tr><th>Product</th><th class="n">Book said</th><th class="n">Found</th><th class="n">Difference</th><th class="n">Worth</th><th>Sold by since last count</th></tr></thead><tbody>${countRes.rows.map(missRow).join('')}</tbody></table>`:''}</div>`;
+  $('#crX').addEventListener('click',()=>{countRes=null;renderCountRes()})}
+function missRow(m){const p=S.products.get(m.pid);return `<tr><td>${esc(p?p.name:m.pname)}</td><td class="n">${p?esc(fmtStock(p,m.expected)):''}</td><td class="n">${p?esc(fmtStock(p,m.qty)):''}</td><td class="n ${m.gap>0?'bad':'good'}">${m.gap>0?'−':'+'}${num(Math.abs(m.gap))} ${esc(p?pl(p.unit,Math.abs(m.gap)):'')}</td><td class="n">${naira(Math.abs(m.val))}</td><td>${m.sellers&&m.sellers.length?esc(m.sellers.join(', ')):'<span class="sub">no sales recorded</span>'}</td></tr>`}
+
+/* Excel import */
+$('#impOpen').addEventListener('click',()=>{$('#imp').hidden=false;$('#impMsg').textContent='';$('#impPrev').innerHTML=''});
+$('#impX').addEventListener('click',()=>{$('#imp').hidden=true});
+const TPL=['Product name','Sold in (kg, yard, piece, pair, bag…)','Comes in (bag, roll, carton… or empty)','How many in one','Cost price per bag/roll or per unit (₦)','Selling price per unit (₦)','Selling price for a full bag/roll (₦)','Warn me when it falls to','Full bags/rolls you have now','Loose amount you have now'];
+$('#impTpl').addEventListener('click',()=>{if(!window.XLSX){$('#impMsg').textContent='Still loading the Excel tool — check your internet and try again.';return}
+  const ws=XLSX.utils.aoa_to_sheet([TPL,['Nails 3 inch','kg','bag',50,60000,1500,70000,20,3,0],['Cement (Dangote) 50kg','bag','','',9500,10500,'',15,0,80],['Mosquito net (white)','yard','roll',100,50000,700,65000,40,2,35]]);
+  ws['!cols']=TPL.map(h=>({wch:Math.max(14,Math.min(34,h.length))}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Products');saveBlob('Shop Book - products template.xlsx',xlsxBlob(wb),$('#impMsg'))});
+let impRows=[];
+$('#impFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(!window.XLSX){$('#impMsg').textContent='Still loading the Excel tool — try again in a moment.';return}
+  try{const wb=XLSX.read(await f.arrayBuffer()),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+    const head=(rows[0]||[]).map(h=>String(h).toLowerCase()),col=(...ks)=>{for(const k of ks){const i=head.findIndex(h=>h.includes(k));if(i>=0)return i}return -1};
+    const ci={name:col('product','name'),unit:col('sold in','unit'),pack:col('comes in','pack'),size:col('how many in','size'),cost:col('cost'),price:col('selling price per unit','price per unit'),pp:col('full bag','full roll','pack price'),low:col('warn'),full:col('full bags','full rolls','packs you have'),loose:col('loose','quantity','qty')};
+    if(ci.name<0){$('#impMsg').textContent='Could not find a “Product name” column. Use the template so the columns match.';$('#impPrev').innerHTML='';return}
+    const g=(r,k)=>ci[k]>=0?r[ci[k]]:'',seen=new Set();impRows=[];
+    for(const r of rows.slice(1)){const name=String(g(r,'name')).trim();if(!name)continue;const key=name.toLowerCase();
+      const unit=normUnit(g(r,'unit'))||'piece',pack=String(g(r,'pack')).trim().toLowerCase(),size=parseQty(g(r,'size'))||0,full=parseQty(g(r,'full'))||0,loose=parseQty(g(r,'loose'))||0;
+      const prob=seen.has(key)?'Listed twice in the file — only the first is used':pack&&!(size>0)?'Says it comes in a '+pack+' but “How many in one” is empty':!(parseQty(g(r,'price'))>0)?'No selling price':'';seen.add(key);
+      const ex=pByName(name);impRows.push({name,ex,prob,p:{unit,pack:pack&&size>0?normUnit(pack):'',packSize:pack&&size>0?size:0,cost:parseQty(g(r,'cost'))||0,price:parseQty(g(r,'price'))||0,packPrice:parseQty(g(r,'pp'))||0,low:parseQty(g(r,'low'))||0,start:full*(pack&&size>0?size:0)+loose}})}
+    const ok=impRows.filter(x=>!x.prob);
+    $('#impMsg').textContent=`${impRows.length} row${impRows.length===1?'':'s'} found: ${ok.filter(x=>!x.ex).length} new, ${ok.filter(x=>x.ex).length} already in your book (prices will be updated), ${impRows.length-ok.length} with a problem (skipped).`;
+    $('#impPrev').innerHTML=impRows.length?`<div class="scroll"><table class="stack" style="margin-top:8px"><thead><tr><th>Product</th><th>Unit</th><th class="n">Cost</th><th class="n">Price</th><th class="n">Have now</th><th>Status</th></tr></thead><tbody>${impRows.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.p.unit)}${x.p.pack?` · ${esc(x.p.pack)} of ${num(x.p.packSize)}`:''}</td><td class="n">${naira(x.p.cost)}</td><td class="n">${naira(x.p.price)}</td><td class="n">${x.ex?'<span class="sub">kept</span>':esc(num(x.p.start)+' '+pl(x.p.unit,x.p.start))}</td><td class="${x.prob?'bad':''}">${x.prob?esc(x.prob):x.ex?'Update prices':'New'}</td></tr>`).join('')}</tbody></table></div><div class="flex" style="margin-top:12px"><button class="pri" id="impGo"${ok.length?'':' disabled'}>Add ${ok.length} product${ok.length===1?'':'s'}</button></div>`:'';
+    $('#impGo')?.addEventListener('click',async()=>{const list=ok.map(x=>x.ex?{...x.ex,unit:x.p.unit,pack:x.p.pack,packSize:x.p.packSize,cost:x.p.cost,price:x.p.price,packPrice:x.p.packPrice,low:x.p.low}:{id:uid(),name:x.name,cat:'',...x.p});
+      $('#impGo').disabled=true;$('#impGo').textContent='Saving…';try{await putProducts(list);$('#impMsg').textContent=`Done: ${list.length} product${list.length===1?'':'s'} saved.`;$('#impPrev').innerHTML=''}catch(e){$('#impMsg').textContent='Could not save all products. Please try again.';$('#impGo').disabled=false}})}
+  catch(err){$('#impMsg').textContent='Could not read that file. Save it as .xlsx from Excel and try again.';$('#impPrev').innerHTML=''}});
+
+/* ---------- owing ---------- */
+function renderOwing(){const cs=Object.values(D.cust),open=cs.filter(c=>c.bal>0.5).sort((a,b)=>b.bal-a.bal),done=cs.filter(c=>c.bal<=0.5);
+  $('#oTiles').innerHTML=`<div class="tile key"><span>Still owed to you</span><b>${naira(D.owed)}</b></div><div class="tile"><span>Customers owing</span><b>${open.length}</b></div>`;
+  const row=it=>{if(it.type==='sale')return `<tr><td style="white-space:nowrap">${esc(nice(it.date))}</td><td>Took ${linesOf(it).map(l=>esc(num(l.uq)+' '+pl(l.unit,l.uq)+' '+pName(l.pid,l.pname))).join(', ')}<div class="sub">${+it.paid?`paid ${naira(+it.paid)} by ${esc((PM[it.paidBy]||'cash').toLowerCase())} on the spot`:'nothing paid on the spot'}</div></td><td class="n">${naira(+it.amt||0)}</td></tr>`;
+    if(it.type==='return')return `<tr><td style="white-space:nowrap">${esc(nice(it.date))}</td><td>Brought back ${esc(num(it.uq)+' '+pl(it.unit,it.uq)+' '+pName(it.pid,it.pname))}</td><td class="n good">−${naira(+it.amt||0)}</td></tr>`;
+    return `<tr><td style="white-space:nowrap">${esc(nice(it.date))}</td><td>Paid by ${esc((PM[it.method]||'cash').toLowerCase())}${it.by?`<div class="sub">received by ${esc(it.by)}</div>`:''}</td><td class="n good">−${naira(+it.amt||0)}</td></tr>`};
+  const card=c=>`<div class="card" style="margin:0 0 12px;padding:16px"><div class="flex" style="justify-content:space-between;align-items:flex-start"><div><h3 style="font-size:20px">${esc(c.name)}</h3><div class="sub">${c.phone?esc(c.phone)+' · ':''}last activity ${esc(nice(c.last))}</div></div><div style="text-align:right"><div class="sub">${c.bal>0.5?'Owes':'Fully paid'}</div><b style="font:800 24px Archivo,sans-serif;white-space:nowrap;color:${c.bal>0.5?'var(--red)':'var(--grn)'}">${naira(Math.max(c.bal,0))}</b></div></div>
+    <div class="sub" style="margin-top:6px">Goods taken ${naira(c.bought)} · paid so far ${naira(c.paid)}</div>
+    <div class="flex" style="margin-top:10px">${c.bal>0.5?`<button class="sm pri" data-pay="${esc(c.name)}">Record payment</button>`:''}</div>
+    <details style="margin-top:10px"><summary class="sub" style="cursor:pointer">See every sale and payment (${c.items.length})</summary><table style="margin-top:6px">${c.items.slice().reverse().map(row).join('')}</table></details></div>`;
+  $('#oList').innerHTML=(open.length?open.map(card).join(''):'<p class="sub">Nobody owes you right now. When a customer pays in parts, choose “Paying in parts” on the sale.</p>')+(done.length?`<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">Fully paid (${done.length})</summary><div style="margin-top:10px">${done.map(card).join('')}</div></details>`:'');
+  $('#clist').innerHTML=cs.map(c=>`<option value="${esc(c.name)}">`).join('')}
+$('#oList').addEventListener('click',e=>{const b=e.target.closest('button[data-pay]');if(!b)return;if(editing)stopEdit();location.hash='record';setType('payment');$('#rCust').value=b.dataset.pay;$('#rAmt').focus();calc();scrollTo(0,0)});
 
 /* ---------- report ---------- */
 let per='today';$('#per').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;per=b.dataset.p;$$('#per button').forEach(x=>x.classList.toggle('on',x===b));renderReport()});
 function range(){const n=new Date(),t=today();if(per==='today')return[t,t];if(per==='week')return[dstr(new Date(n.getFullYear(),n.getMonth(),n.getDate()-6)),t];if(per==='month')return[dstr(new Date(n.getFullYear(),n.getMonth(),1)),t];if(per==='last')return[dstr(new Date(n.getFullYear(),n.getMonth()-1,1)),dstr(new Date(n.getFullYear(),n.getMonth(),0))];return['0000','9999']}
+function cashRows(s){return Object.keys(s.byDay).sort().reverse().map(d=>[d,s.byDay[d]]).filter(([,x])=>x.cash||x.handed||x.drawer)}
 function renderReport(){const [a,b]=range(),s=sums(a,b);
-  $('#tiles').innerHTML=[['Sales',s.sales],['Cash received',s.cash],['Transfers received',s.transfer],['Customers still owe (all time)',D.owed],['Cost of goods sold',s.cogs],['Gain on goods',s.sales-s.cogs],['Expenses',s.exp],['Real gain',s.gain,1],['Spent buying stock',s.bought],['Missing goods',s.missV]].map(([l,v,k])=>`<div class="tile${k?' key':''}"><span>${l}</span><b>${naira(v)}</b></div>`).join('');
-  const ds=Object.keys(s.byDay).sort().reverse(),mx=Math.max(1,...ds.map(d=>s.byDay[d].sales));
-  $('#days').innerHTML=ds.length?`<tr><th>Day</th><th></th><th class="n">Sales</th><th class="n">Expenses</th><th class="n">Real gain</th></tr>`+ds.map(d=>{const x=s.byDay[d];return `<tr><td style="white-space:nowrap">${esc(nice(d))}</td><td style="width:30%"><div class="bar" style="width:${x.sales/mx*100}%"></div></td><td class="n">${naira(x.sales)}</td><td class="n">${naira(x.exp)}</td><td class="n">${naira(x.sales-x.cogs-x.exp)}</td></tr>`}).join(''):'<tr><td class="sub">No entries in this period.</td></tr>';
-  const tp=Object.entries(s.byP).sort((x,y)=>y[1].amt-x[1].amt).slice(0,10);
-  $('#top').innerHTML=tp.length?`<table><tr><th>Product</th><th class="n">Sold</th><th class="n">Money</th><th class="n">Gain</th></tr>${tp.map(([id,v])=>{const p=S.products.get(id);return `<tr><td>${esc(p?p.name:'(deleted)')}</td><td class="n">${p?esc(fmtStock(p,v.qty)):num(v.qty)}</td><td class="n">${naira(v.amt)}</td><td class="n">${naira(v.gain)}</td></tr>`}).join('')}</table>`:'<p class="sub">No sales in this period.</p>';
+  $('#tiles').innerHTML=[['Sales',s.sales],['Cash received',s.cash],['Transfers received',s.transfer],['Customers still owe (all time)',D.owed],['Cost of goods sold',s.cogs],['Gain on goods',s.sales-s.cogs],['Expenses',s.exp],['Real gain',s.gain,1],['Goods returned',s.returns],['Spent buying stock',s.bought],['Missing goods',s.missV],['Cash short (−) or over (+)',s.cashGap]].map(([l,v,k])=>`<div class="tile${k?' key':''}"><span>${l}</span><b>${naira(v)}</b></div>`).join('');
+  const cr=cashRows(s);
+  $('#cashT').innerHTML=cr.length?`<thead><tr><th>Day</th><th class="n">Cash taken in</th><th class="n">Paid out of it</th><th class="n">Should hand in</th><th class="n">Handed in</th><th class="n">Short / over</th></tr></thead><tbody>${cr.map(([d,x])=>{const sh=x.cash-x.drawer,g=x.handed-sh;return `<tr><td style="white-space:nowrap">${esc(nice(d))}</td><td class="n">${naira(x.cash)}</td><td class="n">${naira(x.drawer)}</td><td class="n">${naira(sh)}</td><td class="n">${x.hasH?naira(x.handed):'<span class="sub">not yet</span>'}</td><td class="n ${x.hasH?(g<-0.5?'bad':g>0.5?'':'good'):''}">${x.hasH?(Math.abs(g)<0.5?'✓ matches':(g<0?'short ':'over ')+naira(Math.abs(g))):''}</td></tr>`}).join('')}</tbody>`:'<tr><td class="sub">No cash recorded in this period.</td></tr>';
   const ms=D.miss.filter(m=>m.date>=a&&m.date<=b).reverse();
-  $('#miss').innerHTML=ms.length?`<table class="stack"><thead><tr><th>Counted</th><th>Product</th><th class="n">Book said</th><th class="n">Found</th><th class="n">Gap</th><th class="n">Worth</th></tr></thead><tbody>${ms.map(m=>{const p=S.products.get(m.pid);return `<tr><td>${esc(nice(m.date))}${m.by?`<div class="sub">by ${esc(m.by)}</div>`:''}</td><td>${esc(p?p.name:m.pname)}</td><td class="n">${p?esc(fmtStock(p,m.expected??m.qty+m.gap)):''}</td><td class="n">${p?esc(fmtStock(p,m.qty)):''}</td><td class="n" style="color:${m.gap>0?'var(--red)':'var(--grn)'}">${m.gap>0?'−':'+'}${num(Math.abs(m.gap))} ${esc(p?p.unit:'')}</td><td class="n">${naira(m.val)}</td></tr>`}).join('')}</tbody></table>`:'<p class="sub">No differences found. Use “Count” on the Stock tab to check the shelves against the book.</p>'}
+  $('#miss').innerHTML=ms.length?`<table class="stack"><thead><tr><th>Counted</th><th>Product</th><th class="n">Book said</th><th class="n">Found</th><th class="n">Difference</th><th class="n">Worth</th><th>Sold by since last count</th></tr></thead><tbody>${ms.map(m=>missRow(m).replace('<tr>',`<tr><td style="white-space:nowrap">${esc(nice(m.date))}${m.by?`<div class="sub">counted by ${esc(m.by)}</div>`:''}</td>`)).join('')}</tbody></table>`:'<p class="sub">No differences found. Use “Count everything” on the Stock tab to check the shelves against the book.</p>';
+  const ds=Object.keys(s.byDay).filter(d=>s.byDay[d].sales||s.byDay[d].exp).sort().reverse(),mx=Math.max(1,...ds.map(d=>s.byDay[d].sales));
+  $('#days').innerHTML=ds.length?`<tr><th>Day</th><th></th><th class="n">Sales</th><th class="n">Expenses</th><th class="n">Real gain</th></tr>`+ds.map(d=>{const x=s.byDay[d];return `<tr><td style="white-space:nowrap">${esc(nice(d))}</td><td style="width:30%"><div class="bar" style="width:${Math.max(0,x.sales)/mx*100}%"></div></td><td class="n">${naira(x.sales)}</td><td class="n">${naira(x.exp)}</td><td class="n">${naira(x.sales-x.cogs-x.exp)}</td></tr>`}).join(''):'<tr><td class="sub">No entries in this period.</td></tr>';
+  const tp=Object.entries(s.byP).filter(([,v])=>v.amt>0).sort((x,y)=>y[1].amt-x[1].amt).slice(0,10);
+  $('#top').innerHTML=tp.length?`<table><tr><th>Product</th><th class="n">Sold</th><th class="n">Money</th><th class="n">Gain</th></tr>${tp.map(([id,v])=>{const p=S.products.get(id);return `<tr><td>${esc(p?p.name:'(deleted)')}</td><td class="n">${p?esc(fmtStock(p,v.qty)):num(v.qty)}</td><td class="n">${naira(v.amt)}</td><td class="n">${naira(v.gain)}</td></tr>`}).join('')}</table>`:'<p class="sub">No sales in this period.</p>'}
 
 /* ---------- history & lists ---------- */
-const TL={sale:'Sold',restock:'Bought',open:'Opened',count:'Counted',expense:'Expense',note:'Note',payment:'Part payment'};
-const PM={cash:'Cash',transfer:'Transfer'};
-const payTxt=it=>it.type==='payment'?`${esc(PM[it.method]||'Cash')} from ${esc(it.cust)}`:it.type!=='sale'?'':it.pay==='credit'?`Paying in parts: ${esc(it.cust)} · paid ${naira(+it.paid||0)} now${+it.paid?' by '+esc((PM[it.paidBy]||'cash').toLowerCase()):''}`:esc(PM[it.pay]||'Cash');
-function itemRow(it,del){const p=S.products.get(it.pid);const what=it.type==='expense'?`${esc(it.cat)}`:it.type==='note'?esc(it.text):it.type==='payment'?esc(it.cust):esc(p?p.name:it.pname||'');const pt=payTxt(it);
-  const q=it.type==='open'&&p?`1 ${esc(p.pack)}`:it.uq!=null?`${num(it.uq)} ${esc(pl(it.unit,it.uq))}`:'';
-  return `<tr><td style="white-space:nowrap">${esc(nice(it.date))}<div class="sub">${new Date(it.t).toLocaleTimeString('en-NG',{hour:'numeric',minute:'2-digit'})}</div></td><td><span class="pill">${TL[it.type]}</span> ${what}${pt&&it.type==='sale'?`<div class="sub">${pt}</div>`:''}${it.type==='payment'?`<div class="sub">${esc(PM[it.method]||'Cash')}</div>`:''}${it.note?`<div class="sub">${esc(it.note)}</div>`:''}</td><td class="n">${q}</td><td class="n">${it.amt?naira(it.amt):''}</td><td>${esc(it.by||'')}</td><td>${del?`<button class="sm" data-k="${esc(it.key)}" data-i="${esc(it.id)}">Delete</button>`:''}</td></tr>`}
-const delH=e=>{const b=e.target.closest('button[data-i]');if(!b)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Sure?';return}delItem(b.dataset.k,b.dataset.i)};
-$('#hTab').addEventListener('click',delH);$('#todayList').addEventListener('click',delH);$('#nList').addEventListener('click',delH);
+const TL={sale:'Sold',restock:'Bought',open:'Opened',count:'Counted',expense:'Expense',note:'Note',payment:'Part payment',handover:'Cash handed in',return:'Returned'};
+function itemRow(it){const ls=linesOf(it);
+  const what=it.type==='expense'?esc(it.cat)+(it.drawer?'<div class="sub">paid from the shop’s cash</div>':''):it.type==='payment'?esc(it.cust)+`<div class="sub">${esc(PM[it.method]||'Cash')}</div>`:it.type==='handover'?'Cash for the day':it.type==='sale'?ls.map(l=>esc(pName(l.pid,l.pname))+(ls.length>1?` <span class="sub">${esc(num(l.uq)+' '+pl(l.unit,l.uq))} · ${naira(l.amt)}</span>`:'')).join('<br>')+`<div class="sub">${it.pay==='credit'?`Paying in parts: ${esc(it.cust)} · paid ${naira(+it.paid||0)} now${+it.paid?' by '+esc((PM[it.paidBy]||'cash').toLowerCase()):''}`:esc(PM[it.pay]||'Cash')}</div>`:esc(pName(it.pid,it.pname))+(it.type==='return'?`<div class="sub">${it.method==='credit'?'taken off what '+esc(it.cust)+' owes':esc(PM[it.method]||'Cash')+' given back'}</div>`:'');
+  const q=it.type==='sale'?(ls.length>1?`${ls.length} items`:ls[0]?`${num(ls[0].uq)} ${esc(pl(ls[0].unit,ls[0].uq))}`:''):it.type==='open'?'1 bag':it.uq!=null?`${num(it.uq)} ${esc(pl(it.unit,it.uq))}`:'';
+  const canEdit=!['open','note'].includes(it.type);
+  return `<tr><td style="white-space:nowrap">${esc(nice(it.date))}<div class="sub">${new Date(it.t).toLocaleTimeString('en-NG',{hour:'numeric',minute:'2-digit'})}</div></td><td><span class="pill">${TL[it.type]||esc(it.type)}</span> ${what}${it.note?`<div class="sub">${esc(it.note)}</div>`:''}</td><td class="n">${q}</td><td class="n">${it.amt!=null&&it.type!=='count'?(it.type==='return'?'−':'')+naira(+it.amt||0):''}</td><td>${esc(it.by||'')}</td><td><div class="flex" style="flex-wrap:nowrap">${canEdit?`<button class="sm" data-ek="${esc(it.key)}" data-ei="${esc(it.id)}">Edit</button>`:''}<button class="sm" data-k="${esc(it.key)}" data-i="${esc(it.id)}">Delete</button></div></td></tr>`}
+const rowH=e=>{const eb=e.target.closest('button[data-ei]');if(eb){const it=D.items.find(i=>i.id===eb.dataset.ei&&i.key===eb.dataset.ek);if(it)startEdit(it);return}
+  const b=e.target.closest('button[data-i]');if(!b)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Sure?';return}delItem(b.dataset.k,b.dataset.i)};
+$('#hTab').addEventListener('click',rowH);$('#todayList').addEventListener('click',rowH);$('#nList').addEventListener('click',rowH);
 {const n=new Date();$('#hM').value=`${n.getFullYear()}-${pad(n.getMonth()+1)}`;$('#hF').value=dstr(new Date(n.getFullYear(),n.getMonth(),1));$('#hTo').value=today()}
 ['hP','hM','hF','hTo'].forEach(i=>$('#'+i).addEventListener('change',()=>{$('#wHM').hidden=$('#hP').value!=='pickm';$('#wHR').hidden=$('#hP').value!=='range';renderHist()}));
 function hRange(){const v=$('#hP').value,n=new Date(),Y=n.getFullYear(),M=n.getMonth(),dw=(n.getDay()+6)%7,d=(y,m,dd)=>dstr(new Date(y,m,dd));
@@ -375,58 +546,49 @@ function hRange(){const v=$('#hP').value,n=new Date(),Y=n.getFullYear(),M=n.getM
   if(v==='pickm'){const [y,m]=($('#hM').value||'').split('-').map(Number);if(!y)return['0000','9999','All time'];return[d(y,m-1,1),d(y,m,0),new Date(y,m-1,1).toLocaleDateString('en-NG',{month:'long',year:'numeric'})]}
   if(v==='range'){let a=$('#hF').value||'0000',b=$('#hTo').value||'9999';if(a>b)[a,b]=[b,a];return[a,b,'Chosen dates']}
   return['0000','9999','All time']}
-$('#hQ').addEventListener('input',()=>renderHist());
-/* ---------- Excel export ---------- */
-let dl=null;(async()=>{try{dl=window.claude&&await window.claude.use('downloads')}catch(e){}})();
-function sheet(rows,widths){const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=widths.map(w=>({wch:w}));return ws}
-const r2=n=>Math.round((+n||0)*100)/100;
-function buildBook(a,b,lab){const wb=XLSX.utils.book_new(),inP=it=>it.date>=a&&it.date<=b,sm=sums(a,b),pn=it=>{const p=S.products.get(it.pid);return p?p.name:it.pname||''},t=it=>new Date(it.t).toLocaleTimeString('en-NG',{hour:'numeric',minute:'2-digit'});
-  const per=a==='0000'?'Everything recorded':a===b?nice(a):`${nice(a)} to ${nice(b)}`;
-  XLSX.utils.book_append_sheet(wb,sheet([['Shop Book'],['Period',`${lab} (${per})`],['Downloaded',new Date().toLocaleString('en-NG')],[],['Figure','Amount (₦)'],['Sales',r2(sm.sales)],['Cash received',r2(sm.cash)],['Transfers received',r2(sm.transfer)],['Cost of goods sold',r2(sm.cogs)],['Gain on goods',r2(sm.sales-sm.cogs)],['Expenses',r2(sm.exp)],['Real gain',r2(sm.gain)],['Spent buying stock',r2(sm.bought)],['Missing goods (stock counts)',r2(sm.missV)],['Customers still owe (today)',r2(D.owed)]],[30,40]),'Summary');
-  const its=D.items.filter(inP);
-  XLSX.utils.book_append_sheet(wb,sheet([['Date','Time','Product','Quantity','Unit','Amount (₦)','How paid','Customer','Paid on the spot (₦)','Cost of goods (₦)','Gain (₦)','Entered by','Note'],
-    ...its.filter(i=>i.type==='sale').map(i=>[i.date,t(i),pn(i),r2(i.uq),i.unit||'',r2(i.amt),i.pay==='credit'?'Paying in parts':(PM[i.pay]||'Cash'),i.cust||'',i.pay==='credit'?r2(i.paid):r2(i.amt),r2(i.cost),r2((+i.amt||0)-(+i.cost||0)),i.by||'',i.note||''])],[11,8,26,9,8,12,15,20,14,14,10,12,24]),'Sales');
-  XLSX.utils.book_append_sheet(wb,sheet([['Date','Time','Customer','Amount (₦)','Cash or transfer','Received by','Note'],...its.filter(i=>i.type==='payment').map(i=>[i.date,t(i),i.cust||'',r2(i.amt),PM[i.method]||'Cash',i.by||'',i.note||''])],[11,8,24,12,15,14,24]),'Part payments');
-  XLSX.utils.book_append_sheet(wb,sheet([['Date','Time','What it was for','Amount (₦)','Entered by','Note'],...its.filter(i=>i.type==='expense').map(i=>[i.date,t(i),i.cat||'',r2(i.amt),i.by||'',i.note||''])],[11,8,26,12,12,24]),'Expenses');
-  XLSX.utils.book_append_sheet(wb,sheet([['Date','Product','Quantity','Unit','Paid (₦)','Entered by','Note'],...its.filter(i=>i.type==='restock').map(i=>[i.date,pn(i),r2(i.uq),i.unit||'',r2(i.amt),i.by||'',i.note||''])],[11,26,9,8,12,12,28]),'Stock bought');
-  XLSX.utils.book_append_sheet(wb,sheet([['Date','Product','Book said','Found','Difference','Unit','Worth (₦)','Counted by'],...D.miss.filter(inP).map(m=>{const p=S.products.get(m.pid);return[m.date,pn(m),r2(m.expected??m.qty+m.gap),r2(m.qty),r2(-m.gap),p?p.unit:'',r2(-m.val),m.by||'']})],[11,26,10,10,11,8,11,12]),'Stock counts');
-  XLSX.utils.book_append_sheet(wb,sheet([['Product','Remaining','In all','Unit','Cost per unit (₦)','Worth at cost (₦)','Selling price per unit (₦)','Running low?'],...[...S.products.values()].sort((x,y)=>x.name.localeCompare(y.name)).map(p=>{const q=D.stock[p.id]??0;return[p.name,fmtStock(p,q),r2(q),p.unit,r2(unitCost(p)),r2(Math.max(q,0)*unitCost(p)),r2(p.price),q<=0?'Finished':isLow(p)?'Yes':'']})],[26,24,10,8,15,16,22,12]),'Stock now');
-  XLSX.utils.book_append_sheet(wb,sheet([['Customer','Phone','Goods taken (₦)','Paid so far (₦)','Still owes (₦)','Last activity'],...Object.values(D.cust).sort((x,y)=>y.bal-x.bal).map(c=>[c.name,c.phone||'',r2(c.bought),r2(c.paid),r2(Math.max(c.bal,0)),c.last])],[26,16,15,15,14,13]),'Customers owing');
-  return wb}
-$('#xls').addEventListener('click',async()=>{const msg=$('#xlsMsg');if(!window.XLSX){msg.textContent='Still loading the Excel tool — check your internet and try again in a moment.';return}
-  const [a,b,lab]=hRange(),name=`Shop Book - ${lab}${a!=='0000'&&a!==b?` (${a} to ${b})`:a===b?` (${a})`:''}.xlsx`.replace(/[\/:*?"<>|]/g,'-');
-  const blob=new Blob([XLSX.write(buildBook(a,b,lab),{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-  try{if(dl){await dl.save({filename:name,data:blob});msg.textContent='Downloaded: '+name}
-    else{const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);msg.textContent='Downloaded: '+name+' — look in your Downloads folder.'}}
-  catch(e){msg.textContent=e&&e.code==='declined'?'Download cancelled.':e&&e.code==='host_unavailable'?'This app cannot save files here. Open the page in a browser or on a computer to download.':'Could not download the file. Please try again.'}});$('#hT').addEventListener('change',()=>renderHist());
+$('#hQ').addEventListener('input',()=>renderHist());$('#hT').addEventListener('change',()=>renderHist());
 function renderHist(){const q=$('#hQ').value.trim().toLowerCase(),t=$('#hT').value,[a,b,lab]=hRange(),sm=sums(a,b);
   $('#hSum').innerHTML=[['Sales',sm.sales],['Cash received',sm.cash],['Transfers received',sm.transfer],['Expenses',sm.exp],['Real gain',sm.gain,1]].map(([l,v,k])=>`<div class="tile${k?' key':''}"><span>${l}</span><b>${naira(v)}</b></div>`).join('');
-  const r=D.items.filter(it=>it.type!=='note'&&it.date>=a&&it.date<=b&&(!t||it.type===t)&&(!q||[it.pname,S.products.get(it.pid)?.name,it.by,it.note,it.cat,it.cust].join(' ').toLowerCase().includes(q))).reverse();
-  $('#hTab tbody').innerHTML=r.slice(0,300).map(it=>itemRow(it,1)).join('')||'<tr><td colspan="6" class="sub">Nothing found.</td></tr>';
-  $('#hMore').textContent=r.length>300?`Showing the latest 300 of ${r.length}. Search to narrow it down.`:`${esc(lab)}: ${a==='0000'?'everything recorded':a===b?nice(a):nice(a)+' to '+nice(b)} · ${r.length} entr${r.length===1?'y':'ies'}.`}
-function renderToday(){const t=today(),r=D.items.filter(it=>it.date===t&&it.type!=='note').reverse();
-  $('#todayList').innerHTML=r.length?`<div class="scroll"><table class="stack"><thead><tr><th>When</th><th>What</th><th class="n">Qty</th><th class="n">₦</th><th>By</th><th></th></tr></thead><tbody>${r.map(it=>itemRow(it,1)).join('')}</tbody></table></div>`:'<p class="sub">Nothing recorded today yet.</p>'}
+  const r=D.items.filter(it=>it.type!=='note'&&it.date>=a&&it.date<=b&&(!t||it.type===t)&&(!q||[it.pname,...linesOf(it).map(l=>pName(l.pid,l.pname)),pName(it.pid),it.by,it.note,it.cat,it.cust].join(' ').toLowerCase().includes(q))).reverse();
+  $('#hTab tbody').innerHTML=r.slice(0,300).map(itemRow).join('')||'<tr><td colspan="6" class="sub">Nothing found.</td></tr>';
+  $('#hMore').textContent=`${lab}: ${a==='0000'?'everything recorded':a===b?nice(a):nice(a)+' to '+nice(b)} · ${r.length} entr${r.length===1?'y':'ies'}${r.length>300?' (showing the latest 300)':''}.`}
+function renderToday(){const d=$('#rDate').value||today(),r=D.items.filter(it=>it.date===d&&it.type!=='note').reverse(),s=sums(d,d);
+  $('#dayTitle').textContent=d===today()?'Entries for today':'Entries for '+nice(d);
+  $('#todayList').innerHTML=r.length?`<p class="hint" style="font-weight:600">Sales ${naira(s.sales)} · cash ${naira(s.cash)} · transfers ${naira(s.transfer)} · expenses ${naira(s.exp)}</p><div class="scroll"><table class="stack"><thead><tr><th>When</th><th>What</th><th class="n">Qty</th><th class="n">₦</th><th>By</th><th></th></tr></thead><tbody>${r.map(itemRow).join('')}</tbody></table></div>`:'<p class="sub">Nothing recorded for this day yet.</p>'}
 function renderNotes(){const r=D.items.filter(it=>it.type==='note').reverse();
   $('#nList').innerHTML=r.length?r.map(it=>`<div class="card" style="margin:0 0 10px;padding:14px"><div class="flex" style="justify-content:space-between"><span class="sub">${esc(nice(it.date))}${it.by?' · '+esc(it.by):''}</span><button class="sm" data-k="${esc(it.key)}" data-i="${esc(it.id)}">Delete</button></div><div style="white-space:pre-wrap;margin-top:6px">${esc(it.text)}</div></div>`).join(''):'<p class="sub">No notes yet.</p>'}
-function renderOwing(){const cs=Object.values(D.cust),open=cs.filter(c=>c.bal>0.5).sort((a,b)=>b.bal-a.bal),done=cs.filter(c=>c.bal<=0.5);
-  $('#oTiles').innerHTML=`<div class="tile key"><span>Still owed to you</span><b>${naira(D.owed)}</b></div><div class="tile"><span>Customers owing</span><b>${open.length}</b></div>`;
-  const card=c=>`<div class="card" style="margin:0 0 12px;padding:16px"><div class="flex" style="justify-content:space-between;align-items:flex-start"><div><h3 style="font-size:20px">${esc(c.name)}</h3><div class="sub">${c.phone?esc(c.phone)+' · ':''}last activity ${esc(nice(c.last))}</div></div><div style="text-align:right"><div class="sub">${c.bal>0.5?'Owes':'Fully paid'}</div><b style="font:800 24px Archivo,sans-serif;white-space:nowrap;color:${c.bal>0.5?'var(--red)':'var(--grn)'}">${naira(Math.max(c.bal,0))}</b></div></div>
-    <div class="sub" style="margin-top:6px">Goods taken ${naira(c.bought)} · paid so far ${naira(c.paid)}</div>
-    <div class="flex" style="margin-top:10px">${c.bal>0.5?`<button class="sm pri" data-pay="${esc(c.name)}">Record payment</button>`:''}</div>
-    <details style="margin-top:10px"><summary class="sub" style="cursor:pointer">See every sale and payment (${c.items.length})</summary><table style="margin-top:6px">${c.items.slice().reverse().map(it=>{const p=S.products.get(it.pid);return it.type==='sale'?`<tr><td style="white-space:nowrap">${esc(nice(it.date))}</td><td>Took ${esc(it.uq!=null?num(it.uq)+' '+pl(it.unit,it.uq):'')} ${esc(p?p.name:it.pname||'')}<div class="sub">${+it.paid?`paid ${naira(+it.paid)} by ${esc((PM[it.paidBy]||'cash').toLowerCase())} on the spot`:'nothing paid on the spot'}</div></td><td class="n">${naira(+it.amt||0)}</td></tr>`:`<tr><td style="white-space:nowrap">${esc(nice(it.date))}</td><td>Paid by ${esc((PM[it.method]||'cash').toLowerCase())}${it.by?`<div class="sub">received by ${esc(it.by)}</div>`:''}</td><td class="n" style="color:var(--grn)">−${naira(+it.amt||0)}</td></tr>`}).join('')}</table></details></div>`;
-  $('#oList').innerHTML=(open.length?open.map(card).join(''):'<p class="sub">Nobody owes you right now. When a customer pays in parts, choose “Paying in parts” on the sale.</p>')+(done.length?`<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">Fully paid (${done.length})</summary><div style="margin-top:10px">${done.map(card).join('')}</div></details>`:'');
-  $('#clist').innerHTML=cs.map(c=>`<option value="${esc(c.name)}">`).join('')}
-$('#oList').addEventListener('click',e=>{const b=e.target.closest('button[data-pay]');if(!b)return;location.hash='record';setType('payment');$('#rCust').value=b.dataset.pay;$('#rAmt').focus();calc();scrollTo(0,0)});
-$('#nSave').addEventListener('click',async()=>{const text=$('#nT').value.trim();if(!text)return;await addItem({id:uid(),t:Date.now(),date:today(),type:'note',text,by:LS.get('sb-by','')});$('#nT').value=''});
+$('#nSave').addEventListener('click',async()=>{const text=$('#nT').value.trim();if(!text)return;await addItem({id:uid(),t:Date.now(),date:today(),type:'note',text,by:''});$('#nT').value=''});
+
+/* ---------- Excel export ---------- */
+function sheet(rows,widths){const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=widths.map(w=>({wch:w}));return ws}
+const r2=n=>Math.round((+n||0)*100)/100;
+function buildBook(a,b,lab){const wb=XLSX.utils.book_new(),inP=it=>it.date>=a&&it.date<=b,sm=sums(a,b),t=it=>new Date(it.t).toLocaleTimeString('en-NG',{hour:'numeric',minute:'2-digit'}),add=(n,ws)=>XLSX.utils.book_append_sheet(wb,ws,n);
+  const per=a==='0000'?'Everything recorded':a===b?nice(a):`${nice(a)} to ${nice(b)}`,its=D.items.filter(inP);
+  add('Summary',sheet([['Shop Book'],['Period',`${lab} (${per})`],['Downloaded',new Date().toLocaleString('en-NG')],[],['Figure','Amount (₦)'],['Sales (after returns)',r2(sm.sales)],['Cash received',r2(sm.cash)],['Transfers received',r2(sm.transfer)],['Cost of goods sold',r2(sm.cogs)],['Gain on goods',r2(sm.sales-sm.cogs)],['Expenses',r2(sm.exp)],['Real gain',r2(sm.gain)],['Goods returned',r2(sm.returns)],['Cash handed in',r2(sm.handed)],['Cash short (−) or over (+)',r2(sm.cashGap)],['Spent buying stock',r2(sm.bought)],['Missing goods (stock counts)',r2(sm.missV)],['Customers still owe (today)',r2(D.owed)]],[30,40]));
+  add('Sales',sheet([['Date','Time','Sale no.','Product','Quantity','Unit','Item amount (₦)','Sale total (₦)','How paid','Customer','Paid on the spot (₦)','Item cost (₦)','Item gain (₦)','Sold by','Note'],
+    ...its.filter(i=>i.type==='sale').flatMap(i=>linesOf(i).map(l=>[i.date,t(i),i.id.slice(0,6).toUpperCase(),pName(l.pid,l.pname),r2(l.uq),l.unit||'',r2(l.amt),r2(i.amt),i.pay==='credit'?'Paying in parts':(PM[i.pay]||'Cash'),i.cust||'',i.pay==='credit'?r2(i.paid):r2(i.amt),r2(l.cost),r2((+l.amt||0)-(+l.cost||0)),i.by||'',i.note||'']))],[11,8,9,26,9,8,14,13,15,20,14,12,12,12,24]));
+  add('Part payments',sheet([['Date','Time','Customer','Amount (₦)','Cash or transfer','Received by','Note'],...its.filter(i=>i.type==='payment').map(i=>[i.date,t(i),i.cust||'',r2(i.amt),PM[i.method]||'Cash',i.by||'',i.note||''])],[11,8,24,12,15,14,24]));
+  add('Cash check',sheet([['Day','Cash taken in (₦)','Paid out of it (₦)','Should hand in (₦)','Handed in (₦)','Short (−) / over (+) (₦)'],...cashRows(sm).reverse().map(([d,x])=>[d,r2(x.cash),r2(x.drawer),r2(x.cash-x.drawer),x.hasH?r2(x.handed):'not yet',x.hasH?r2(x.handed-(x.cash-x.drawer)):''])],[11,16,16,16,14,20]));
+  add('Expenses',sheet([['Date','Time','What it was for','Amount (₦)','Paid from shop cash?','Done by','Note'],...its.filter(i=>i.type==='expense').map(i=>[i.date,t(i),i.cat||'',r2(i.amt),i.drawer?'Yes':'No',i.by||'',i.note||''])],[11,8,26,12,18,12,24]));
+  add('Returns',sheet([['Date','Product','Quantity','Unit','Money given back (₦)','How','Customer','Received by','Note'],...its.filter(i=>i.type==='return').map(i=>[i.date,pName(i.pid,i.pname),r2(i.uq),i.unit||'',r2(i.amt),i.method==='credit'?'Taken off what they owe':(PM[i.method]||'Cash'),i.cust||'',i.by||'',i.note||''])],[11,26,9,8,18,22,20,12,24]));
+  add('Stock bought',sheet([['Date','Product','Quantity','Unit','Paid (₦)','Done by','Note'],...its.filter(i=>i.type==='restock').map(i=>[i.date,pName(i.pid,i.pname),r2(i.uq),i.unit||'',r2(i.amt),i.by||'',i.note||''])],[11,26,9,8,12,12,28]));
+  add('Stock counts',sheet([['Date','Product','Book said','Found','Difference','Unit','Worth (₦)','Counted by','Sold by since last count'],...D.miss.filter(inP).map(m=>{const p=S.products.get(m.pid);return[m.date,pName(m.pid,m.pname),r2(m.expected),r2(m.qty),r2(-m.gap),p?p.unit:'',r2(-m.val),m.by||'',(m.sellers||[]).join(', ')]})],[11,26,10,10,11,8,11,12,24]));
+  add('Stock now',sheet([['Product','Remaining','In all','Unit','Cost per unit (₦)','Worth at cost (₦)','Selling price per unit (₦)','Running low?'],...[...S.products.values()].sort((x,y)=>x.name.localeCompare(y.name)).map(p=>{const q=D.stock[p.id]??0;return[p.name,fmtStock(p,q),r2(q),p.unit,r2(unitCost(p)),r2(Math.max(q,0)*unitCost(p)),r2(p.price),q<=0?'Finished':isLow(p)?'Yes':'']})],[26,24,10,8,15,16,22,12]));
+  add('Customers owing',sheet([['Customer','Phone','Goods taken (₦)','Paid so far (₦)','Still owes (₦)','Last activity'],...Object.values(D.cust).sort((x,y)=>y.bal-x.bal).map(c=>[c.name,c.phone||'',r2(c.bought),r2(c.paid),r2(Math.max(c.bal,0)),c.last])],[26,16,15,15,14,13]));
+  return wb}
+$('#xls').addEventListener('click',()=>{const msg=$('#xlsMsg');if(!window.XLSX){msg.textContent='Still loading the Excel tool — check your internet and try again in a moment.';return}
+  const [a,b,lab]=hRange(),name=`Shop Book - ${lab}${a!=='0000'&&a!==b?` (${a} to ${b})`:a===b?` (${a})`:''}.xlsx`.replace(/[\\/:*?"<>|]/g,'-');
+  saveBlob(name,xlsxBlob(buildBook(a,b,lab)),msg)});
 
 render=function(){derive();
-  {const sel=$('#rCat'),cur=sel.value,base=['Transport / delivery','Loading / labour','Food / feeding','Rent','Fuel / electricity / NEPA','Salary','Repairs','Levy / tax'],seen=new Set(base.map(x=>x.toLowerCase())),extra=[];
+  {const sel=$('#rCat'),cur=sel.value,seen=new Set(CATS.map(x=>x.toLowerCase())),extra=[];
    for(const it of D.items)if(it.type==='expense'&&it.cat&&!seen.has(it.cat.toLowerCase())){seen.add(it.cat.toLowerCase());extra.push(it.cat)}
-   sel.innerHTML=[...base,...extra.sort()].map(c=>`<option>${esc(c)}</option>`).join('')+'<option>Other</option>';sel.value=[...sel.options].some(o=>o.value===cur)?cur:base[0];$('#wCatO').hidden=sel.value!=='Other'}
+   sel.innerHTML=[...CATS,...extra.sort()].map(c=>`<option>${esc(c)}</option>`).join('')+'<option>Other</option>';sel.value=[...sel.options].some(o=>o.value===cur)?cur:CATS[0];$('#wCatO').hidden=sel.value!=='Other'}
+  $('#blist').innerHTML=[...new Set(D.items.map(i=>i.by).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('');
   const s=sums(today(),today());$('#fSales').textContent=naira(s.sales);$('#fGain').textContent=naira(s.gain);$('#fCash').textContent=naira(s.cash);$('#fTr').textContent=naira(s.transfer);$('#fOwe').textContent=naira(D.owed);
   $('#fLow').textContent=[...S.products.values()].filter(isLow).length;
-  $('#sync').textContent=S.mode==='db'?'Saved online · shared with everyone you invite':S.mode==='local'?'Saved on this device only':'Loading your records…';
-  renderOwing();fillUnits();calc();renderStock();renderReport();renderHist();renderToday();renderNotes()};
+  $('#sync').textContent=S.mode==='db'?'Saved online':S.mode==='local'?'Saved on this device only':'Loading your records…';
+  renderOwing();fillUnits();calc();renderStock();renderReport();renderHist();renderToday();renderNotes();renderCountRes()};
 setType('sale');render();
 document.getElementById('demoReset').addEventListener('click',e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Tap again to reset';return}seedDemo();location.hash='record';location.reload()});
 
@@ -434,7 +596,7 @@ document.getElementById('demoReset').addEventListener('click',e=>{if(!e.target.d
 (async()=>{let c=null;try{c=window.claude&&await window.claude.use('db')}catch(e){}
   if(!c)return local();db=c;S.mode='db';let got=0;
   const tm=setTimeout(()=>{if(got<2)$('#sync').textContent='Can’t reach your records yet — check your internet'},10000);
-  const fail=e=>{$('#sync').textContent='Connection lost — reload the page to see the latest';};
+  const fail=()=>{$('#sync').textContent='Connection lost — reload the page to see the latest'};
   db.collection('products').onSnapshot(s=>{S.products=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));if(!s.metadata.fromCache&&++got>=2)clearTimeout(tm);render()},fail);
   db.collection('days').onSnapshot(s=>{S.days=new Map(s.docs.map(d=>[d.id,{...d.data(),items:[...(d.data().items||[])]}]));if(!s.metadata.fromCache&&++got>=2)clearTimeout(tm);render()},fail);
   render()})();
