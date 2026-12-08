@@ -60,6 +60,10 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .flex{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pill{font-size:12px;border:1px solid var(--line);border-radius:20px;padding:1px 8px;white-space:nowrap}
 .scroll{overflow-x:auto}
+.sug{margin-top:6px;border:1px solid var(--line);border-radius:10px;background:var(--card);max-height:300px;overflow-y:auto}
+.sug button{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;font-weight:500;background:none}
+.sug button:last-child{border-bottom:0}.sug button.on{background:var(--bg);color:var(--ink)}.sug .sub{white-space:nowrap}
+select:disabled{opacity:.6}
 @media(max-width:600px){#days td:nth-child(2),#days th:nth-child(2){display:none}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -85,7 +89,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
       <button data-k="sale" class="on">Sold</button><button data-k="payment">Customer paid (part payment)</button><button data-k="restock">Bought stock</button><button data-k="open">Opened a bag / roll</button><button data-k="count">Counted stock</button><button data-k="expense">Expense</button>
     </div>
     <form id="rf" autocomplete="off">
-      <div id="wProd"><label for="rProd">Product</label><input id="rProd" list="plist" placeholder="Start typing… e.g. Nails 3 inch"><datalist id="plist"></datalist><p class="hint" id="rInfo"></p></div>
+      <div id="wProd"><label for="rProd">Product</label><input id="rProd" placeholder="Tap to choose, or type to search" role="combobox" aria-expanded="false" aria-controls="pSug" autocomplete="off"><div id="pSug" class="sug" role="listbox" hidden></div><p class="hint" id="rInfo"></p></div>
       <div class="g2" id="wQty">
         <div><label for="rQty" id="lQty">How much</label><input id="rQty" inputmode="decimal" placeholder="e.g. 3, 1/2, 2.5"></div>
         <div><label for="rUnit">Unit</label><select id="rUnit"></select></div>
@@ -253,7 +257,7 @@ function setType(k){rType=k;$$('#types button').forEach(b=>b.classList.toggle('o
   $('#rSave').textContent={sale:'Save sale',restock:'Save purchase',open:'Record opening',count:'Save count',expense:'Save expense',payment:'Save payment'}[k];
   amtTouched=false;fillUnits();calc()}
 function curP(){return pByName($('#rProd').value)}
-function fillUnits(){const p=curP(),sel=$('#rUnit'),old=sel.value;sel.innerHTML=unitOpts(p).map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');if([...sel.options].some(o=>o.value===old))sel.value=old;
+function fillUnits(){const p=curP(),sel=$('#rUnit'),old=sel.value;sel.innerHTML=p?unitOpts(p).map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join(''):'<option value="">Choose a product first</option>';sel.disabled=!p;if([...sel.options].some(o=>o.value===old))sel.value=old;
   const info=$('#rInfo');if(!p){info.textContent=$('#rProd').value?'Not in your product list yet — add it on the Stock tab first.':'';return}
   const o=D.opened[p.id];info.textContent=`Remaining: ${fmtStock(p,D.stock[p.id]??0)}`+(o&&hasPack(p)?` · ${p.pack} opened ${nice(o.date)}, ${num(o.sold)} ${p.unit} sold from it`:'')}
 function calc(){const p=curP(),q=parseQty($('#rQty').value),u=$('#rUnit').value;let hint='',chk='';
@@ -267,7 +271,22 @@ function calc(){const p=curP(),q=parseQty($('#rQty').value),u=$('#rUnit').value;
   if(rType==='sale'&&payM==='credit'){const tot=parseQty($('#rAmt').value)||0,pd=parseQty($('#rPaid').value)||0;chk+=` ${tot?`They will owe ${naira(tot-pd)} on this sale.`:''}${c&&c.bal>0.5?` They already owe ${naira(c.bal)} from before.`:''}`}
   if(rType==='payment'){const pd=parseQty($('#rAmt').value)||0;chk=c?`${c.name} owes ${naira(c.bal)}.${pd>0?` After this payment: ${naira(c.bal-pd)}.`:''}`:$('#rCust').value?'This name is not on the “Owing” list. Check the spelling, or record their sale first.':''}
   $('#rAmtHint').textContent=hint;$('#rCheck').textContent=chk.trim()}
-$('#rProd').addEventListener('input',()=>{amtTouched=false;fillUnits();calc()});
+const sug=$('#pSug');let sugI=-1;
+function showSug(){const q=$('#rProd').value.trim().toLowerCase(),ps=[...S.products.values()].sort((a,b)=>a.name.localeCompare(b.name));
+  const m=(q&&!pByName(q)?ps.filter(p=>p.name.toLowerCase().includes(q)):ps).slice(0,40);sugI=-1;
+  sug.innerHTML=m.length?m.map(p=>`<button type="button" role="option" data-n="${esc(p.name)}"><span>${esc(p.name)}</span><span class="sub">${esc(fmtStock(p,D.stock[p.id]??0))} left</span></button>`).join(''):`<p class="hint" style="padding:10px 12px;margin:0">${S.products.size?'No product matches. Check the spelling, or add it on the Stock tab.':'No products yet. Add them on the Stock tab first.'}</p>`;
+  sug.hidden=false;$('#rProd').setAttribute('aria-expanded','true')}
+function hideSug(){sug.hidden=true;$('#rProd').setAttribute('aria-expanded','false')}
+function pickP(n){$('#rProd').value=n;hideSug();amtTouched=false;fillUnits();calc();const nx=$('#wQty').hidden?($('#wAmt').hidden?null:$('#rAmt')):$('#rQty');nx&&nx.focus()}
+$('#rProd').addEventListener('focus',showSug);$('#rProd').addEventListener('click',showSug);
+$('#rProd').addEventListener('input',()=>{showSug();amtTouched=false;fillUnits();calc()});
+$('#rProd').addEventListener('keydown',e=>{const bs=[...sug.querySelectorAll('button')];if(e.key==='Escape')return hideSug();if(sug.hidden||!bs.length)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sugI=(sugI+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length;bs.forEach((b,i)=>b.classList.toggle('on',i===sugI));bs[sugI].scrollIntoView({block:'nearest'})}
+  else if(e.key==='Enter'&&sugI>=0){e.preventDefault();pickP(bs[sugI].dataset.n)}});
+sug.addEventListener('mousedown',e=>e.preventDefault());
+sug.addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(b)pickP(b.dataset.n)});
+document.addEventListener('click',e=>{if(!e.target.closest('#wProd'))hideSug()});
+$('#rProd').addEventListener('blur',()=>setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#pSug'))hideSug()},150));
 $('#rQty').addEventListener('input',()=>{amtTouched=false;calc()});$('#rUnit').addEventListener('change',()=>{amtTouched=false;calc()});
 $('#rAmt').addEventListener('input',()=>amtTouched=true);
 function toast(msg,bad){const t=$('#toast');t.textContent=msg;t.classList.toggle('err',!!bad);t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',5000)}
@@ -380,7 +399,6 @@ render=function(){derive();
   {const sel=$('#rCat'),cur=sel.value,base=['Transport / delivery','Loading / labour','Food / feeding','Rent','Fuel / electricity / NEPA','Salary','Repairs','Levy / tax'],seen=new Set(base.map(x=>x.toLowerCase())),extra=[];
    for(const it of D.items)if(it.type==='expense'&&it.cat&&!seen.has(it.cat.toLowerCase())){seen.add(it.cat.toLowerCase());extra.push(it.cat)}
    sel.innerHTML=[...base,...extra.sort()].map(c=>`<option>${esc(c)}</option>`).join('')+'<option>Other</option>';sel.value=[...sel.options].some(o=>o.value===cur)?cur:base[0];$('#wCatO').hidden=sel.value!=='Other'}
-  $('#plist').innerHTML=[...S.products.values()].map(p=>`<option value="${esc(p.name)}">`).join('');
   const s=sums(today(),today());$('#fSales').textContent=naira(s.sales);$('#fGain').textContent=naira(s.gain);$('#fCash').textContent=naira(s.cash);$('#fTr').textContent=naira(s.transfer);$('#fOwe').textContent=naira(D.owed);
   $('#fLow').textContent=[...S.products.values()].filter(isLow).length;
   $('#sync').textContent=S.mode==='db'?'Saved online · shared with everyone you invite':S.mode==='local'?'Saved on this device only':'Loading your records…';
