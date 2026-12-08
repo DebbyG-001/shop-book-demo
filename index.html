@@ -151,7 +151,8 @@ select:disabled{opacity:.6}
       <div id="wHM" hidden><label for="hM">Which month</label><input id="hM" type="month"></div>
       <div id="wHR" hidden class="g2" style="gap:0 10px"><div><label for="hF">From</label><input id="hF" type="date"></div><div><label for="hTo">To</label><input id="hTo" type="date"></div></div></div>
     <div class="g2"><div><label for="hQ">Search product, name or note</label><input id="hQ" placeholder="e.g. when did I buy roofing nails"></div><div><label for="hT">Type</label><select id="hT"><option value="">Every kind of entry</option><option value="sale">Sales</option><option value="payment">Part payments</option><option value="restock">Bought stock</option><option value="open">Opened bag / roll</option><option value="count">Stock counts</option><option value="expense">Expenses</option></select></div></div>
-    <p class="hint" id="hMore" style="margin-top:16px;font-weight:600"></p><div class="tiles" id="hSum" style="margin-top:8px"></div>
+    <div class="flex" style="margin-top:16px;justify-content:space-between"><p class="hint" id="hMore" style="margin:0;font-weight:600"></p><button class="pri" id="xls" type="button">Download Excel for this period</button></div>
+    <p class="hint" id="xlsMsg" role="status"></p><div class="tiles" id="hSum" style="margin-top:8px"></div>
     <div class="scroll" style="margin-top:14px"><table class="stack" id="hTab"><thead><tr><th>When</th><th>What</th><th class="n">Qty</th><th class="n">₦</th><th>By</th><th></th></tr></thead><tbody></tbody></table></div>
   </div>
 </section>
@@ -374,7 +375,30 @@ function hRange(){const v=$('#hP').value,n=new Date(),Y=n.getFullYear(),M=n.getM
   if(v==='pickm'){const [y,m]=($('#hM').value||'').split('-').map(Number);if(!y)return['0000','9999','All time'];return[d(y,m-1,1),d(y,m,0),new Date(y,m-1,1).toLocaleDateString('en-NG',{month:'long',year:'numeric'})]}
   if(v==='range'){let a=$('#hF').value||'0000',b=$('#hTo').value||'9999';if(a>b)[a,b]=[b,a];return[a,b,'Chosen dates']}
   return['0000','9999','All time']}
-$('#hQ').addEventListener('input',()=>renderHist());$('#hT').addEventListener('change',()=>renderHist());
+$('#hQ').addEventListener('input',()=>renderHist());
+/* ---------- Excel export ---------- */
+let dl=null;(async()=>{try{dl=window.claude&&await window.claude.use('downloads')}catch(e){}})();
+function sheet(rows,widths){const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=widths.map(w=>({wch:w}));return ws}
+const r2=n=>Math.round((+n||0)*100)/100;
+function buildBook(a,b,lab){const wb=XLSX.utils.book_new(),inP=it=>it.date>=a&&it.date<=b,sm=sums(a,b),pn=it=>{const p=S.products.get(it.pid);return p?p.name:it.pname||''},t=it=>new Date(it.t).toLocaleTimeString('en-NG',{hour:'numeric',minute:'2-digit'});
+  const per=a==='0000'?'Everything recorded':a===b?nice(a):`${nice(a)} to ${nice(b)}`;
+  XLSX.utils.book_append_sheet(wb,sheet([['Shop Book'],['Period',`${lab} (${per})`],['Downloaded',new Date().toLocaleString('en-NG')],[],['Figure','Amount (₦)'],['Sales',r2(sm.sales)],['Cash received',r2(sm.cash)],['Transfers received',r2(sm.transfer)],['Cost of goods sold',r2(sm.cogs)],['Gain on goods',r2(sm.sales-sm.cogs)],['Expenses',r2(sm.exp)],['Real gain',r2(sm.gain)],['Spent buying stock',r2(sm.bought)],['Missing goods (stock counts)',r2(sm.missV)],['Customers still owe (today)',r2(D.owed)]],[30,40]),'Summary');
+  const its=D.items.filter(inP);
+  XLSX.utils.book_append_sheet(wb,sheet([['Date','Time','Product','Quantity','Unit','Amount (₦)','How paid','Customer','Paid on the spot (₦)','Cost of goods (₦)','Gain (₦)','Entered by','Note'],
+    ...its.filter(i=>i.type==='sale').map(i=>[i.date,t(i),pn(i),r2(i.uq),i.unit||'',r2(i.amt),i.pay==='credit'?'Paying in parts':(PM[i.pay]||'Cash'),i.cust||'',i.pay==='credit'?r2(i.paid):r2(i.amt),r2(i.cost),r2((+i.amt||0)-(+i.cost||0)),i.by||'',i.note||''])],[11,8,26,9,8,12,15,20,14,14,10,12,24]),'Sales');
+  XLSX.utils.book_append_sheet(wb,sheet([['Date','Time','Customer','Amount (₦)','Cash or transfer','Received by','Note'],...its.filter(i=>i.type==='payment').map(i=>[i.date,t(i),i.cust||'',r2(i.amt),PM[i.method]||'Cash',i.by||'',i.note||''])],[11,8,24,12,15,14,24]),'Part payments');
+  XLSX.utils.book_append_sheet(wb,sheet([['Date','Time','What it was for','Amount (₦)','Entered by','Note'],...its.filter(i=>i.type==='expense').map(i=>[i.date,t(i),i.cat||'',r2(i.amt),i.by||'',i.note||''])],[11,8,26,12,12,24]),'Expenses');
+  XLSX.utils.book_append_sheet(wb,sheet([['Date','Product','Quantity','Unit','Paid (₦)','Entered by','Note'],...its.filter(i=>i.type==='restock').map(i=>[i.date,pn(i),r2(i.uq),i.unit||'',r2(i.amt),i.by||'',i.note||''])],[11,26,9,8,12,12,28]),'Stock bought');
+  XLSX.utils.book_append_sheet(wb,sheet([['Date','Product','Book said','Found','Difference','Unit','Worth (₦)','Counted by'],...D.miss.filter(inP).map(m=>{const p=S.products.get(m.pid);return[m.date,pn(m),r2(m.expected??m.qty+m.gap),r2(m.qty),r2(-m.gap),p?p.unit:'',r2(-m.val),m.by||'']})],[11,26,10,10,11,8,11,12]),'Stock counts');
+  XLSX.utils.book_append_sheet(wb,sheet([['Product','Remaining','In all','Unit','Cost per unit (₦)','Worth at cost (₦)','Selling price per unit (₦)','Running low?'],...[...S.products.values()].sort((x,y)=>x.name.localeCompare(y.name)).map(p=>{const q=D.stock[p.id]??0;return[p.name,fmtStock(p,q),r2(q),p.unit,r2(unitCost(p)),r2(Math.max(q,0)*unitCost(p)),r2(p.price),q<=0?'Finished':isLow(p)?'Yes':'']})],[26,24,10,8,15,16,22,12]),'Stock now');
+  XLSX.utils.book_append_sheet(wb,sheet([['Customer','Phone','Goods taken (₦)','Paid so far (₦)','Still owes (₦)','Last activity'],...Object.values(D.cust).sort((x,y)=>y.bal-x.bal).map(c=>[c.name,c.phone||'',r2(c.bought),r2(c.paid),r2(Math.max(c.bal,0)),c.last])],[26,16,15,15,14,13]),'Customers owing');
+  return wb}
+$('#xls').addEventListener('click',async()=>{const msg=$('#xlsMsg');if(!window.XLSX){msg.textContent='Still loading the Excel tool — check your internet and try again in a moment.';return}
+  const [a,b,lab]=hRange(),name=`Shop Book - ${lab}${a!=='0000'&&a!==b?` (${a} to ${b})`:a===b?` (${a})`:''}.xlsx`.replace(/[\/:*?"<>|]/g,'-');
+  const blob=new Blob([XLSX.write(buildBook(a,b,lab),{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  try{if(dl){await dl.save({filename:name,data:blob});msg.textContent='Downloaded: '+name}
+    else{const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);msg.textContent='Downloaded: '+name+' — look in your Downloads folder.'}}
+  catch(e){msg.textContent=e&&e.code==='declined'?'Download cancelled.':e&&e.code==='host_unavailable'?'This app cannot save files here. Open the page in a browser or on a computer to download.':'Could not download the file. Please try again.'}});$('#hT').addEventListener('change',()=>renderHist());
 function renderHist(){const q=$('#hQ').value.trim().toLowerCase(),t=$('#hT').value,[a,b,lab]=hRange(),sm=sums(a,b);
   $('#hSum').innerHTML=[['Sales',sm.sales],['Cash received',sm.cash],['Transfers received',sm.transfer],['Expenses',sm.exp],['Real gain',sm.gain,1]].map(([l,v,k])=>`<div class="tile${k?' key':''}"><span>${l}</span><b>${naira(v)}</b></div>`).join('');
   const r=D.items.filter(it=>it.type!=='note'&&it.date>=a&&it.date<=b&&(!t||it.type===t)&&(!q||[it.pname,S.products.get(it.pid)?.name,it.by,it.note,it.cat,it.cust].join(' ').toLowerCase().includes(q))).reverse();
@@ -421,5 +445,6 @@ document.getElementById('demoReset').addEventListener('click',e=>{if(!e.target.d
   m.addEventListener('click',()=>{if(on)d.stop();else d.start().catch(err=>{$('#micS').textContent=err&&err.code==='not_granted'?'Microphone not allowed — type instead.':'';if(err&&err.code==='not_granted')m.hidden=true})})})();
 }
 </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </body>
 </html>
