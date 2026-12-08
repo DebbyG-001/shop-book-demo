@@ -142,10 +142,13 @@ td.n,th.n{text-align:right;white-space:nowrap}
 
 <section id="history">
   <div class="card">
-    <h2 style="font-size:26px">Every entry</h2>
-    <div class="g2"><div><label for="hQ">Search product, name or note</label><input id="hQ" placeholder="e.g. when did I buy roofing nails"></div><div><label for="hT">Type</label><select id="hT"><option value="">Everything</option><option value="sale">Sales</option><option value="payment">Part payments</option><option value="restock">Bought stock</option><option value="open">Opened bag / roll</option><option value="count">Stock counts</option><option value="expense">Expenses</option></select></div></div>
+    <h2 style="font-size:26px">History</h2>
+    <div class="g2"><div><label for="hP">Period</label><select id="hP"><option value="month">This month</option><option value="lmonth">Last month</option><option value="week">This week</option><option value="lweek">Last week</option><option value="today">Today</option><option value="year">This year</option><option value="lyear">Last year</option><option value="pickm">Choose a month…</option><option value="range">Choose dates…</option><option value="all">All time</option></select></div>
+      <div id="wHM" hidden><label for="hM">Which month</label><input id="hM" type="month"></div>
+      <div id="wHR" hidden class="g2" style="gap:0 10px"><div><label for="hF">From</label><input id="hF" type="date"></div><div><label for="hTo">To</label><input id="hTo" type="date"></div></div></div>
+    <div class="g2"><div><label for="hQ">Search product, name or note</label><input id="hQ" placeholder="e.g. when did I buy roofing nails"></div><div><label for="hT">Type</label><select id="hT"><option value="">Every kind of entry</option><option value="sale">Sales</option><option value="payment">Part payments</option><option value="restock">Bought stock</option><option value="open">Opened bag / roll</option><option value="count">Stock counts</option><option value="expense">Expenses</option></select></div></div>
+    <p class="hint" id="hMore" style="margin-top:16px;font-weight:600"></p><div class="tiles" id="hSum" style="margin-top:8px"></div>
     <div class="scroll" style="margin-top:14px"><table class="stack" id="hTab"><thead><tr><th>When</th><th>What</th><th class="n">Qty</th><th class="n">₦</th><th>By</th><th></th></tr></thead><tbody></tbody></table></div>
-    <p class="hint" id="hMore"></p>
   </div>
 </section>
 
@@ -339,11 +342,25 @@ function itemRow(it,del){const p=S.products.get(it.pid);const what=it.type==='ex
   return `<tr><td style="white-space:nowrap">${esc(nice(it.date))}<div class="sub">${new Date(it.t).toLocaleTimeString('en-NG',{hour:'numeric',minute:'2-digit'})}</div></td><td><span class="pill">${TL[it.type]}</span> ${what}${pt&&it.type==='sale'?`<div class="sub">${pt}</div>`:''}${it.type==='payment'?`<div class="sub">${esc(PM[it.method]||'Cash')}</div>`:''}${it.note?`<div class="sub">${esc(it.note)}</div>`:''}</td><td class="n">${q}</td><td class="n">${it.amt?naira(it.amt):''}</td><td>${esc(it.by||'')}</td><td>${del?`<button class="sm" data-k="${esc(it.key)}" data-i="${esc(it.id)}">Delete</button>`:''}</td></tr>`}
 const delH=e=>{const b=e.target.closest('button[data-i]');if(!b)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Sure?';return}delItem(b.dataset.k,b.dataset.i)};
 $('#hTab').addEventListener('click',delH);$('#todayList').addEventListener('click',delH);$('#nList').addEventListener('click',delH);
+{const n=new Date();$('#hM').value=`${n.getFullYear()}-${pad(n.getMonth()+1)}`;$('#hF').value=dstr(new Date(n.getFullYear(),n.getMonth(),1));$('#hTo').value=today()}
+['hP','hM','hF','hTo'].forEach(i=>$('#'+i).addEventListener('change',()=>{$('#wHM').hidden=$('#hP').value!=='pickm';$('#wHR').hidden=$('#hP').value!=='range';renderHist()}));
+function hRange(){const v=$('#hP').value,n=new Date(),Y=n.getFullYear(),M=n.getMonth(),dw=(n.getDay()+6)%7,d=(y,m,dd)=>dstr(new Date(y,m,dd));
+  if(v==='today')return[today(),today(),'Today'];
+  if(v==='week')return[d(Y,M,n.getDate()-dw),today(),'This week'];
+  if(v==='lweek')return[d(Y,M,n.getDate()-dw-7),d(Y,M,n.getDate()-dw-1),'Last week'];
+  if(v==='month')return[d(Y,M,1),today(),'This month'];
+  if(v==='lmonth')return[d(Y,M-1,1),d(Y,M,0),'Last month'];
+  if(v==='year')return[d(Y,0,1),today(),'This year'];
+  if(v==='lyear')return[d(Y-1,0,1),d(Y-1,11,31),'Last year'];
+  if(v==='pickm'){const [y,m]=($('#hM').value||'').split('-').map(Number);if(!y)return['0000','9999','All time'];return[d(y,m-1,1),d(y,m,0),new Date(y,m-1,1).toLocaleDateString('en-NG',{month:'long',year:'numeric'})]}
+  if(v==='range'){let a=$('#hF').value||'0000',b=$('#hTo').value||'9999';if(a>b)[a,b]=[b,a];return[a,b,'Chosen dates']}
+  return['0000','9999','All time']}
 $('#hQ').addEventListener('input',()=>renderHist());$('#hT').addEventListener('change',()=>renderHist());
-function renderHist(){const q=$('#hQ').value.trim().toLowerCase(),t=$('#hT').value;
-  const r=D.items.filter(it=>it.type!=='note'&&(!t||it.type===t)&&(!q||[it.pname,S.products.get(it.pid)?.name,it.by,it.note,it.cat,it.cust].join(' ').toLowerCase().includes(q))).reverse();
+function renderHist(){const q=$('#hQ').value.trim().toLowerCase(),t=$('#hT').value,[a,b,lab]=hRange(),sm=sums(a,b);
+  $('#hSum').innerHTML=[['Sales',sm.sales],['Cash received',sm.cash],['Transfers received',sm.transfer],['Expenses',sm.exp],['Real gain',sm.gain,1]].map(([l,v,k])=>`<div class="tile${k?' key':''}"><span>${l}</span><b>${naira(v)}</b></div>`).join('');
+  const r=D.items.filter(it=>it.type!=='note'&&it.date>=a&&it.date<=b&&(!t||it.type===t)&&(!q||[it.pname,S.products.get(it.pid)?.name,it.by,it.note,it.cat,it.cust].join(' ').toLowerCase().includes(q))).reverse();
   $('#hTab tbody').innerHTML=r.slice(0,300).map(it=>itemRow(it,1)).join('')||'<tr><td colspan="6" class="sub">Nothing found.</td></tr>';
-  $('#hMore').textContent=r.length>300?`Showing the latest 300 of ${r.length}. Search to narrow it down.`:`${r.length} entr${r.length===1?'y':'ies'}.`}
+  $('#hMore').textContent=r.length>300?`Showing the latest 300 of ${r.length}. Search to narrow it down.`:`${esc(lab)}: ${a==='0000'?'everything recorded':a===b?nice(a):nice(a)+' to '+nice(b)} · ${r.length} entr${r.length===1?'y':'ies'}.`}
 function renderToday(){const t=today(),r=D.items.filter(it=>it.date===t&&it.type!=='note').reverse();
   $('#todayList').innerHTML=r.length?`<div class="scroll"><table class="stack"><thead><tr><th>When</th><th>What</th><th class="n">Qty</th><th class="n">₦</th><th>By</th><th></th></tr></thead><tbody>${r.map(it=>itemRow(it,1)).join('')}</tbody></table></div>`:'<p class="sub">Nothing recorded today yet.</p>'}
 function renderNotes(){const r=D.items.filter(it=>it.type==='note').reverse();
